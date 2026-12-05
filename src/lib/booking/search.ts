@@ -4,8 +4,8 @@ import { isVehicleBlocked, type BlockingBooking } from "@/lib/booking/availabili
 import { quoteForDates, rentalDays } from "@/lib/booking/platform-fee";
 import { CITY_PLACE_ID, rateForDays, sortInsurance, type CappedPrice, type FuelPolicy, type InsuranceCode, type OfferPlace, type PlaceKind, type PriceKind, type PublicOffer, type VehicleRates } from "@/lib/booking/offer";
 import { PILOT_CITY_SLUG, PILOT_COMPANY_SLUG } from "@/lib/booking/pilot";
+import { getLiveBookingSettings, representativeVisible } from "@/lib/booking/live-mode";
 import { getCityBySlug } from "@/lib/cities";
-import type { Database } from "@/lib/supabase/database.types";
 import type { AvailableCarsResult, PublicBookableCar } from "@/lib/booking/public-types";
 
 export { PILOT_CITY_SLUG, PILOT_COMPANY_SLUG };
@@ -48,9 +48,10 @@ type VehicleRow = {
   deposit_partial: number | string | null;
   always_available: boolean | null;
   status: string;
+  is_representative: boolean | null;
 };
 
-const VEHICLE_COLUMNS = "id, make, model, year, seats, fuel, category, photo_urls, daily_rate, rate_1_day, rate_2_3_day, rate_4_6_day, rate_weekly, rate_monthly, deposit_basic, deposit_partial, always_available, status";
+const VEHICLE_COLUMNS = "id, make, model, year, seats, fuel, category, photo_urls, daily_rate, rate_1_day, rate_2_3_day, rate_4_6_day, rate_weekly, rate_monthly, deposit_basic, deposit_partial, always_available, status, is_representative";
 
 function num(value: number | string | null | undefined): number | null {
   if (value == null || value === "") return null;
@@ -138,11 +139,20 @@ export async function findAvailableCars(opts: {
 
   const { data: company, error: companyError } = await db
     .from("companies")
-    .select("id, name, slug, listed_at")
+    .select("id, name, slug, city, listed_at, is_representative")
     .eq("slug", opts.slug)
     .maybeSingle();
   if (companyError) throw companyError;
   if (!company?.listed_at) throw new BookingSearchError("Company not found.", 404);
+
+  // A representative company's cars disappear when the live-booking kill
+  // switch is not ON for its city.
+  if (company.is_representative) {
+    const settings = await getLiveBookingSettings();
+    if (!representativeVisible(settings, company.city)) {
+      throw new BookingSearchError("Company not found.", 404);
+    }
+  }
 
   const { data: vehicles, error: vehicleError } = await db
     .from("vehicles")
@@ -232,13 +242,18 @@ export async function findAvailableCarsForCity(opts: {
     company_id: string;
     companies: { id: string; name: string; slug: string } | null;
   };
-  const { data: vehicles, error: vehicleError } = await db
+  const settings = await getLiveBookingSettings();
+  const repVisible = representativeVisible(settings, city.slug);
+
+  let vehicleQuery = db
     .from("vehicles")
     .select(`${VEHICLE_COLUMNS}, company_id, companies!inner(id, name, slug)`)
     .eq("bookable", true)
     .neq("status", "retired")
     .eq("companies.city", city.slug)
     .not("companies.listed_at", "is", null);
+  if (!repVisible) vehicleQuery = vehicleQuery.eq("is_representative", false);
+  const { data: vehicles, error: vehicleError } = await vehicleQuery;
   if (vehicleError) throw vehicleError;
 
   const candidates = ((vehicles ?? []) as CityVehicleRow[]).filter(
@@ -319,6 +334,13 @@ export async function getPublicCar(opts: {
   if (companyError) throw companyError;
   if (!company?.listed_at) {
     throw new BookingSearchError("Car not found.", 404);
+  }
+
+  if ((vehicle as VehicleRow).is_representative) {
+    const settings = await getLiveBookingSettings();
+    if (!representativeVisible(settings, company.city)) {
+      throw new BookingSearchError("Car not found.", 404);
+    }
   }
 
   const { data: bookings, error: bookingError } = await db
@@ -418,7 +440,16 @@ async function loadPublicOffer(db: ReturnType<typeof createServiceRoleClient>, c
     cityDeliveryEnabled: offer.city_delivery_enabled,
     cityDeliveryPrice: num(offer.city_delivery_price),
     insurance: sortInsurance((insurance ?? [])
-      .filter((row) => row.code === "none" || row.code === "full")
+      // Only "Basic" (none) and a *priced* "Full" are offered. A Full option
+      // left at €0 is an unfinished setup: picking it waives the deposit and
+      // gives full coverage for free, which the office will never honour at
+      // pickup. Hide it until the operator sets a real price — the customer
+      // then just sees honest Basic cover.
+      .filter(
+        (row) =>
+          row.code === "none" ||
+          (row.code === "full" && Number(row.price) > 0),
+      )
       .map((row) => ({
       code: row.code as InsuranceCode,
       label: row.label,

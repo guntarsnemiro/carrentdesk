@@ -340,7 +340,16 @@ export function selectionFromParams(
   params: { insurance?: string; pickupPlace?: string; returnPlace?: string; seats?: string; extras?: string; crossBorder?: string },
 ): OfferSelection {
   const selection = emptySelection(offer, pickupTime, returnTime);
-  if (params.insurance === "none" || params.insurance === "partial" || params.insurance === "full") {
+  // Only honour an insurance choice the operator actually offers. A stale or
+  // hand-edited `?insurance=full` link must not flip the quote to "no deposit"
+  // when Full isn't on the menu — fall back to the default (Basic).
+  const offeredInsurance = new Set(offer?.insurance.map((i) => i.code) ?? []);
+  if (
+    (params.insurance === "none" ||
+      params.insurance === "partial" ||
+      params.insurance === "full") &&
+    offeredInsurance.has(params.insurance)
+  ) {
     selection.insuranceCode = params.insurance;
   }
   if (params.pickupPlace && offer?.places.some((p) => p.id === params.pickupPlace && p.pickupAllowed)) {

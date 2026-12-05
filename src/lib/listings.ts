@@ -66,7 +66,15 @@ const STATUS_PRIORITY: Record<CompanyStatus, number> = {
 export async function filterListings(filter: ListingFilter = {}): Promise<Listing[]> {
   const supabase = createServerClient();
 
-  let q = supabase.from("companies").select(SELECT_LISTING).not("listed_at", "is", null);
+  // Representative (CarRentDesk-seeded) companies are bookable but must never
+  // appear in the public directory or inflate listing counts.
+  let q = supabase
+    .from("companies")
+    .select(SELECT_LISTING)
+    .not("listed_at", "is", null)
+    .eq("is_representative", false)
+    // Merged/duplicate stubs 301 to their canonical profile — never list them.
+    .is("redirect_to_slug", null);
 
   if (filter.city && filter.city !== "all") {
     q = q.eq("city", filter.city);
@@ -99,11 +107,33 @@ export async function getListingBySlug(slug: string): Promise<Listing | null> {
     .select(SELECT_LISTING)
     .eq("slug", slug)
     .not("listed_at", "is", null)
+    .eq("is_representative", false)
+    .is("redirect_to_slug", null)
     .maybeSingle();
 
   if (error) throw error;
   if (!data) return null;
   return rowToListing(data);
+}
+
+/**
+ * If `slug` is a merged/duplicate stub, returns the canonical slug its page
+ * should 301-redirect to; otherwise null. Kept separate from
+ * `getListingBySlug` (which excludes redirected stubs) so the profile route
+ * can detect the redirect before deciding to render or 404.
+ */
+export async function getRedirectTargetSlug(slug: string): Promise<string | null> {
+  const supabase = createServerClient();
+
+  const { data, error } = await supabase
+    .from("companies")
+    .select("redirect_to_slug")
+    .eq("slug", slug)
+    .not("redirect_to_slug", "is", null)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data?.redirect_to_slug ?? null;
 }
 
 /**
@@ -128,6 +158,8 @@ export async function getAllListingSlugs(): Promise<string[]> {
       .from("companies")
       .select("slug")
       .not("listed_at", "is", null)
+      .eq("is_representative", false)
+      .is("redirect_to_slug", null)
       .order("slug")
       .range(from, from + PAGE - 1);
 

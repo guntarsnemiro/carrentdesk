@@ -24,7 +24,7 @@ type Props = {
   companySlug?: string;
 };
 
-export function BookableCarsSection({ citySlug, cityName, companySlug }: Props) {
+export function BookableCarsSection({ citySlug, companySlug }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -163,14 +163,11 @@ export function BookableCarsSection({ citySlug, cityName, companySlug }: Props) 
   return (
     <div className="space-y-5">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-700">
-          Live booking · {cityName}
-        </p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-brand-950">
+        <h2 className="text-2xl font-semibold tracking-tight text-brand-950">
           {companySlug ? "Choose dates and a car" : "Cars you can book now"}
         </h2>
         <p className="mt-1 max-w-2xl text-sm text-neutral-600">
-          Each car shows trip total, what you pay now, and deposit. Pay a small card fee to confirm — the rental is paid to the office at pickup.
+          Pay a small card fee to confirm — the rental is paid at the office on pickup.
         </p>
       </div>
 

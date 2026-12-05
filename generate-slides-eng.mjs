@@ -91,8 +91,8 @@ body { background: #1a1a2e; display: flex; flex-direction: column; align-items: 
     ${[
       {v:'€38/day', l:'Average daily rate'},
       {v:'40', l:'Customer countries'},
-      {v:'300', l:'Online bookings / 4mo'},
-      {v:'€65K', l:'Online revenue'},
+      {v:'~600', l:'Online bookings / 6mo'},
+      {v:'€90K', l:'Online revenue'},
     ].map(s => `<div style="padding:16px 18px;background:rgba(255,255,255,0.06);border-radius:8px;border:1px solid rgba(255,255,255,0.08);">
       <div style="color:#f59e0b;font-size:28px;font-weight:700;margin-bottom:4px;">${s.v}</div>
       <div style="color:rgba(255,255,255,0.5);font-size:15px;">${s.l}</div>
@@ -110,12 +110,12 @@ body { background: #1a1a2e; display: flex; flex-direction: column; align-items: 
     <div style="display:grid;grid-template-columns:1fr 160px 260px;background:#0f2a52;padding:14px 26px;">
       <div style="color:rgba(255,255,255,0.5);font-size:18px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;">Metric</div>
       <div style="color:rgba(255,255,255,0.5);font-size:18px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;">Before</div>
-      <div style="color:#f59e0b;font-size:18px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;">After (4 months)</div>
+      <div style="color:#f59e0b;font-size:18px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;">After (6 months)</div>
     </div>
     ${[
-      {l:'Online bookings', b:'0', a:'300 / 4 months'},
+      {l:'Online bookings', b:'0', a:'~600 / 6 months'},
       {l:'Customer origin countries', b:'Latvia', a:'40 countries'},
-      {l:'Online revenue', b:'—', a:'€65,000'},
+      {l:'Online revenue', b:'—', a:'€90,000'},
       {l:'Average daily rate', b:'€18', a:'€38'},
     ].map((r,i) => `<div style="display:grid;grid-template-columns:1fr 160px 260px;padding:22px 26px;border-top:1px solid #f1f5f9;background:${i%2===0?'#ffffff':'#f8fafc'};align-items:center;">
       <div style="color:#475569;font-size:18px;">${r.l}</div>
@@ -134,7 +134,7 @@ body { background: #1a1a2e; display: flex; flex-direction: column; align-items: 
 <div style="background:#1d3771;width:1280px;height:720px;overflow:hidden;padding:52px 80px 44px;display:flex;flex-direction:column;justify-content:space-between;">
   <div>
     <div style="color:rgba(255,255,255,0.5);font-size:24px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:24px;">The Painful Discovery</div>
-    <div style="color:#f59e0b;font-size:50px;font-weight:700;line-height:1.25;margin-bottom:12px;">❌ I cancelled 190 bookings.</div>
+    <div style="color:#f59e0b;font-size:50px;font-weight:700;line-height:1.25;margin-bottom:12px;">❌ I cancelled 220 bookings.</div>
     <div style="color:#ffffff;font-size:50px;font-weight:700;line-height:1.25;margin-bottom:12px;">🚗 Bought 16 cars in summer.</div>
     <div style="color:#ffffff;font-size:50px;font-weight:700;line-height:1.25;margin-bottom:28px;">😤 Still needed 20 more.</div>
     <div style="color:rgba(255,255,255,0.65);font-size:22px;line-height:1.7;max-width:680px;">
@@ -346,7 +346,7 @@ body { background: #1a1a2e; display: flex; flex-direction: column; align-items: 
     <div style="color:#ffffff;font-size:36px;font-weight:700;margin-bottom:28px;">Helping car rentals grow.</div>
     <div style="color:rgba(255,255,255,0.55);font-size:22px;line-height:1.7;max-width:680px;margin-bottom:28px;">There are thousands of car rentals invisible online.</div>
     <div style="color:#ffffff;font-size:28px;font-weight:600;line-height:1.65;max-width:680px;margin-bottom:28px;">
-      I proved that in <span style="color:#f59e0b;">6 months</span>, a website alone can generate <span style="color:#f59e0b;">€65K in new revenue.</span>
+      I proved that in <span style="color:#f59e0b;">6 months</span>, a website alone can generate <span style="color:#f59e0b;">€90K in new revenue.</span>
     </div>
     <div style="color:#ffffff;font-size:28px;font-weight:600;line-height:1.65;max-width:680px;margin-bottom:28px;">
       Local rentals can <span style="color:#f59e0b;">compete with Sixt and Hertz</span> — they just need <span style="color:#f59e0b;">the right tools.</span>

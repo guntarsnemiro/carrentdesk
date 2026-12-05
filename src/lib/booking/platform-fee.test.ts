@@ -15,6 +15,12 @@ describe("platformFee", () => {
     assert.equal(platformFee(200), 20);
   });
 
+  it("caps the fee at €39", () => {
+    assert.equal(platformFee(390), 39); // exactly at the cap
+    assert.equal(platformFee(500), 39);
+    assert.equal(platformFee(1500), 39); // long/high-value booking
+  });
+
   it("rounds to cents", () => {
     assert.equal(platformFee(199.99), 20);
   });

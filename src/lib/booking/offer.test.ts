@@ -167,7 +167,8 @@ describe("quoteOffer", () => {
     const car = 40 * 8;
     const driver = 8 * 8;
     assert.equal(quote.rentalTotal, car + driver + 40 + 25 + 30);
-    assert.equal(quote.platformFee, Math.round(quote.rentalTotal * 0.1 * 100) / 100);
+    // €479 rental → 10% is €47.90, but the fee is capped at €39.
+    assert.equal(quote.platformFee, 39);
   });
 
   it("caps a daily extra at the rental total", () => {

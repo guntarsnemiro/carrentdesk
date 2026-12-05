@@ -4,8 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CITIES } from "@/lib/cities";
 
-// Sort cities alphabetically for the footer grid
-const SORTED_CITIES = [...CITIES].sort((a, b) => a.name.localeCompare(b.name));
+// Sort cities alphabetically for the footer grid. Pin the locale so the
+// server and client produce the identical order (otherwise Node vs browser
+// collation can swap names like Ljubljana/Lyon and break hydration).
+const SORTED_CITIES = [...CITIES].sort((a, b) =>
+  a.name.localeCompare(b.name, "en"),
+);
 
 export function SiteFooter() {
   const pathname = usePathname();

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { CITIES } from "@/lib/cities";
 import { haversineKm } from "@/lib/geo";
 import {
   AMENITY_LABELS,
   getAllListingSlugs,
   getListingBySlug,
+  getRedirectTargetSlug,
   type AmenityKey,
 } from "@/lib/listings";
 import { seoPageTitle } from "@/lib/seo/title";
@@ -69,6 +70,12 @@ const ALL_AMENITIES: AmenityKey[] = Object.keys(AMENITY_LABELS) as AmenityKey[];
 
 export default async function CompanyPage({ params }: PageProps) {
   const { slug } = await params;
+
+  // A merged/duplicate stub 301s to the operator's canonical profile so
+  // customers (and search engines) only ever see the one correct page.
+  const redirectTo = await getRedirectTargetSlug(slug);
+  if (redirectTo) permanentRedirect(`/c/${redirectTo}`);
+
   const listing = await getListingBySlug(slug);
   if (!listing) notFound();
 

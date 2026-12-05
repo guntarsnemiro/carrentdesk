@@ -4,6 +4,7 @@ import { createServiceRoleClient } from "@/lib/supabase/server";
 import { cityAirports, CITIES, getCityBySlug } from "@/lib/cities";
 import { slugify, uniqueSlug } from "@/lib/join/signup-helpers";
 import { advanceStep, DRAFT_BRAND, isDraftSlug, pageSlugError } from "@/lib/onboarding";
+import { keepStoredPhotoUrls } from "@/lib/vehicle-photos";
 
 type Db = ReturnType<typeof createServiceRoleClient>;
 
@@ -321,11 +322,10 @@ async function saveCar(
     ? money(body.fullInsurancePrice, "Full insurance price per day", true)
     : null;
 
-  const photoUrls = Array.isArray(body.photoUrls)
-    ? body.photoUrls
-        .filter((url): url is string => typeof url === "string" && url.startsWith("https://"))
-        .slice(0, 8)
-    : [];
+  // Only photos hosted in our own Supabase storage are allowed. External
+  // links (e.g. a rental's own website) render blank on the booking page,
+  // so they are rejected here. See src/lib/vehicle-photos.ts.
+  const photoUrls = keepStoredPhotoUrls(body.photoUrls, 8);
   if (photoUrls.length < 1) throw new Error("Add at least one photo of the car.");
 
   const { data, error } = await db

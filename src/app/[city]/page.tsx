@@ -63,8 +63,6 @@ export default async function CityPage({ params }: PageProps) {
   const countryName = knownCity?.country ?? "";
   const citySlugForLinks = slug;
 
-  const verifiedCount = listings.filter((l) => l.status === "verified").length;
-
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -133,28 +131,9 @@ export default async function CityPage({ params }: PageProps) {
             <span className="text-neutral-700">{city.name}</span>
           </nav>
 
-          <div className="mt-3 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-700">
-                {city.country}
-              </p>
-              <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-brand-950 sm:text-4xl">
-                Car rentals in {city.name}
-              </h1>
-              <p className="mt-2 max-w-2xl text-base text-neutral-600">
-                Pick dates to see cars you can book. Pay a small confirmation fee by card; the rental is paid at pickup. Other local companies are listed below.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-5 text-sm">
-              <Stat label="Listings" value={String(listings.length)} />
-              <Stat label="Verified" value={String(verifiedCount)} accent />
-              <Stat
-                label="Updated"
-                value={new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
-              />
-            </div>
-          </div>
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-brand-950 sm:text-4xl">
+            Car rentals in {city.name}
+          </h1>
         </div>
       </section>
 
@@ -223,16 +202,5 @@ export default async function CityPage({ params }: PageProps) {
         </div>
       </section>
     </>
-  );
-}
-
-function Stat({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {
-  return (
-    <div className="flex flex-col">
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">{label}</span>
-      <span className={`text-xl font-semibold tracking-tight ${accent ? "text-success" : "text-brand-950"}`}>
-        {value}
-      </span>
-    </div>
   );
 }

@@ -17,28 +17,28 @@ export type Database = {
       bookings: {
         Row: {
           booking_price: number | null
-          cancel_reason: string | null
           cancel_notice_sent_at: string | null
+          cancel_reason: string | null
           child_seat_child: boolean
           child_seat_infant: boolean
           child_seat_toddler: boolean
           company_id: string
           confirmation_sent_at: string | null
           created_at: string
+          customer_cancel_token: string | null
           customer_id: string | null
+          customer_request: string | null
           deposit_amount: number | null
           deposit_paid: boolean
           deposit_returned_at: string | null
+          driver_licence: string | null
           end_at: string
           fee_paid_at: string | null
           fee_refunded_at: string | null
           flight_number: string | null
-          customer_request: string | null
-          customer_cancel_token: string | null
-          driver_licence: string | null
-          id_doc_type: string | null
-          id_doc_number: string | null
           id: string
+          id_doc_number: string | null
+          id_doc_type: string | null
           insurance: Database["public"]["Enums"]["booking_insurance"]
           is_longterm: boolean
           is_maintenance: boolean
@@ -59,30 +59,31 @@ export type Database = {
           updated_at: string
           vehicle_id: string
         }
+        ComputedFields: never
         Insert: {
           booking_price?: number | null
-          cancel_reason?: string | null
           cancel_notice_sent_at?: string | null
+          cancel_reason?: string | null
           child_seat_child?: boolean
           child_seat_infant?: boolean
           child_seat_toddler?: boolean
           company_id: string
           confirmation_sent_at?: string | null
           created_at?: string
+          customer_cancel_token?: string | null
           customer_id?: string | null
+          customer_request?: string | null
           deposit_amount?: number | null
           deposit_paid?: boolean
           deposit_returned_at?: string | null
+          driver_licence?: string | null
           end_at: string
           fee_paid_at?: string | null
           fee_refunded_at?: string | null
           flight_number?: string | null
-          customer_request?: string | null
-          customer_cancel_token?: string | null
-          driver_licence?: string | null
-          id_doc_type?: string | null
-          id_doc_number?: string | null
           id?: string
+          id_doc_number?: string | null
+          id_doc_type?: string | null
           insurance?: Database["public"]["Enums"]["booking_insurance"]
           is_longterm?: boolean
           is_maintenance?: boolean
@@ -105,28 +106,28 @@ export type Database = {
         }
         Update: {
           booking_price?: number | null
-          cancel_reason?: string | null
           cancel_notice_sent_at?: string | null
+          cancel_reason?: string | null
           child_seat_child?: boolean
           child_seat_infant?: boolean
           child_seat_toddler?: boolean
           company_id?: string
           confirmation_sent_at?: string | null
           created_at?: string
+          customer_cancel_token?: string | null
           customer_id?: string | null
+          customer_request?: string | null
           deposit_amount?: number | null
           deposit_paid?: boolean
           deposit_returned_at?: string | null
+          driver_licence?: string | null
           end_at?: string
           fee_paid_at?: string | null
           fee_refunded_at?: string | null
           flight_number?: string | null
-          customer_request?: string | null
-          customer_cancel_token?: string | null
-          driver_licence?: string | null
-          id_doc_type?: string | null
-          id_doc_number?: string | null
           id?: string
+          id_doc_number?: string | null
+          id_doc_type?: string | null
           insurance?: Database["public"]["Enums"]["booking_insurance"]
           is_longterm?: boolean
           is_maintenance?: boolean
@@ -189,6 +190,7 @@ export type Database = {
           reviewed_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -230,6 +232,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -292,12 +295,13 @@ export type Database = {
           invoice_reg_number: string | null
           invoice_swift: string | null
           invoice_vat_number: string | null
+          is_representative: boolean
           last_active_at: string | null
           listed_at: string | null
           logo_url: string | null
           name: string
-          onboarding_step: number
           next_followup_at: string | null
+          onboarding_step: number
           outreach_notes: string | null
           phone: string | null
           pipeline_stage: Database["public"]["Enums"]["pipeline_stage"]
@@ -309,6 +313,7 @@ export type Database = {
           website: string | null
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           city: string
@@ -340,12 +345,13 @@ export type Database = {
           invoice_reg_number?: string | null
           invoice_swift?: string | null
           invoice_vat_number?: string | null
+          is_representative?: boolean
           last_active_at?: string | null
           listed_at?: string | null
           logo_url?: string | null
           name: string
-          onboarding_step?: number
           next_followup_at?: string | null
+          onboarding_step?: number
           outreach_notes?: string | null
           phone?: string | null
           pipeline_stage?: Database["public"]["Enums"]["pipeline_stage"]
@@ -388,12 +394,13 @@ export type Database = {
           invoice_reg_number?: string | null
           invoice_swift?: string | null
           invoice_vat_number?: string | null
+          is_representative?: boolean
           last_active_at?: string | null
           listed_at?: string | null
           logo_url?: string | null
           name?: string
-          onboarding_step?: number
           next_followup_at?: string | null
+          onboarding_step?: number
           outreach_notes?: string | null
           phone?: string | null
           pipeline_stage?: Database["public"]["Enums"]["pipeline_stage"]
@@ -413,6 +420,7 @@ export type Database = {
           company_id: string
           value: boolean
         }
+        ComputedFields: never
         Insert: {
           amenity_key: string
           company_id: string
@@ -429,723 +437,6 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      company_expenses: {
-        Row: {
-          amount: number
-          category: Database["public"]["Enums"]["expense_category"]
-          company_id: string
-          covers_from: string | null
-          covers_until: string | null
-          created_at: string
-          date: string
-          description: string
-          id: string
-          invoice_number: string | null
-          is_recurring: boolean
-          notes: string | null
-          quantity: number | null
-          supplier: string | null
-          unit: string | null
-          vehicle_id: string | null
-        }
-        Insert: {
-          amount?: number
-          category?: Database["public"]["Enums"]["expense_category"]
-          company_id: string
-          covers_from?: string | null
-          covers_until?: string | null
-          created_at?: string
-          date: string
-          description: string
-          id?: string
-          invoice_number?: string | null
-          is_recurring?: boolean
-          notes?: string | null
-          quantity?: number | null
-          supplier?: string | null
-          unit?: string | null
-          vehicle_id?: string | null
-        }
-        Update: {
-          amount?: number
-          category?: Database["public"]["Enums"]["expense_category"]
-          company_id?: string
-          covers_from?: string | null
-          covers_until?: string | null
-          created_at?: string
-          date?: string
-          description?: string
-          id?: string
-          invoice_number?: string | null
-          is_recurring?: boolean
-          notes?: string | null
-          quantity?: number | null
-          supplier?: string | null
-          unit?: string | null
-          vehicle_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "company_expenses_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "company_expenses_vehicle_id_fkey"
-            columns: ["vehicle_id"]
-            isOneToOne: false
-            referencedRelation: "vehicles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      company_fleet_summary: {
-        Row: {
-          age_range: string | null
-          company_id: string
-          fleet_count_max: number | null
-          fleet_count_min: number | null
-          fleet_description: string | null
-          fuel_mix: string | null
-          transmission_mix: string | null
-        }
-        Insert: {
-          age_range?: string | null
-          company_id: string
-          fleet_count_max?: number | null
-          fleet_count_min?: number | null
-          fleet_description?: string | null
-          fuel_mix?: string | null
-          transmission_mix?: string | null
-        }
-        Update: {
-          age_range?: string | null
-          company_id?: string
-          fleet_count_max?: number | null
-          fleet_count_min?: number | null
-          fleet_description?: string | null
-          fuel_mix?: string | null
-          transmission_mix?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "company_fleet_summary_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: true
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      company_members: {
-        Row: {
-          company_id: string
-          created_at: string
-          id: string
-          role: string
-          user_id: string
-        }
-        Insert: {
-          company_id: string
-          created_at?: string
-          id?: string
-          role?: string
-          user_id: string
-        }
-        Update: {
-          company_id?: string
-          created_at?: string
-          id?: string
-          role?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "company_members_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      customers: {
-        Row: {
-          address: string | null
-          billing_address: string | null
-          blacklist_reason: string | null
-          blacklisted: boolean
-          company_id: string
-          company_name: string | null
-          company_reg_number: string | null
-          company_vat_number: string | null
-          created_at: string
-          customer_type: string | null
-          date_of_birth: string | null
-          driver_license_expiry: string | null
-          driver_license_number: string | null
-          email: string | null
-          full_name: string
-          id: string
-          id_expiry: string | null
-          id_number: string | null
-          language: string | null
-          notes: string | null
-          passport_number: string | null
-          phone: string
-          updated_at: string
-        }
-        Insert: {
-          address?: string | null
-          billing_address?: string | null
-          blacklist_reason?: string | null
-          blacklisted?: boolean
-          company_id: string
-          company_name?: string | null
-          company_reg_number?: string | null
-          company_vat_number?: string | null
-          created_at?: string
-          customer_type?: string | null
-          date_of_birth?: string | null
-          driver_license_expiry?: string | null
-          driver_license_number?: string | null
-          email?: string | null
-          full_name: string
-          id?: string
-          id_expiry?: string | null
-          id_number?: string | null
-          language?: string | null
-          notes?: string | null
-          passport_number?: string | null
-          phone: string
-          updated_at?: string
-        }
-        Update: {
-          address?: string | null
-          billing_address?: string | null
-          blacklist_reason?: string | null
-          blacklisted?: boolean
-          company_id?: string
-          company_name?: string | null
-          company_reg_number?: string | null
-          company_vat_number?: string | null
-          created_at?: string
-          customer_type?: string | null
-          date_of_birth?: string | null
-          driver_license_expiry?: string | null
-          driver_license_number?: string | null
-          email?: string | null
-          full_name?: string
-          id?: string
-          id_expiry?: string | null
-          id_number?: string | null
-          language?: string | null
-          notes?: string | null
-          passport_number?: string | null
-          phone?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "customers_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      demo_requests: {
-        Row: {
-          city: string | null
-          company_name: string | null
-          contacted_at: string | null
-          created_at: string
-          email: string
-          fleet_bucket:
-            | Database["public"]["Enums"]["demo_request_fleet_bucket"]
-            | null
-          id: string
-          ip_hash: string | null
-          message: string | null
-          name: string
-          notes: string | null
-          phone: string | null
-          source: string
-          status: Database["public"]["Enums"]["demo_request_status"]
-          user_agent: string | null
-        }
-        Insert: {
-          city?: string | null
-          company_name?: string | null
-          contacted_at?: string | null
-          created_at?: string
-          email: string
-          fleet_bucket?:
-            | Database["public"]["Enums"]["demo_request_fleet_bucket"]
-            | null
-          id?: string
-          ip_hash?: string | null
-          message?: string | null
-          name: string
-          notes?: string | null
-          phone?: string | null
-          source?: string
-          status?: Database["public"]["Enums"]["demo_request_status"]
-          user_agent?: string | null
-        }
-        Update: {
-          city?: string | null
-          company_name?: string | null
-          contacted_at?: string | null
-          created_at?: string
-          email?: string
-          fleet_bucket?:
-            | Database["public"]["Enums"]["demo_request_fleet_bucket"]
-            | null
-          id?: string
-          ip_hash?: string | null
-          message?: string | null
-          name?: string
-          notes?: string | null
-          phone?: string | null
-          source?: string
-          status?: Database["public"]["Enums"]["demo_request_status"]
-          user_agent?: string | null
-        }
-        Relationships: []
-      }
-      expense_payees: {
-        Row: {
-          company_id: string
-          created_at: string
-          id: string
-          name: string
-          notes: string | null
-        }
-        Insert: {
-          company_id: string
-          created_at?: string
-          id?: string
-          name: string
-          notes?: string | null
-        }
-        Update: {
-          company_id?: string
-          created_at?: string
-          id?: string
-          name?: string
-          notes?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "expense_payees_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      garage_presets: {
-        Row: {
-          company_id: string
-          created_at: string
-          id: string
-          name: string
-          notes: string | null
-          phone: string | null
-        }
-        Insert: {
-          company_id: string
-          created_at?: string
-          id?: string
-          name: string
-          notes?: string | null
-          phone?: string | null
-        }
-        Update: {
-          company_id?: string
-          created_at?: string
-          id?: string
-          name?: string
-          notes?: string | null
-          phone?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "garage_presets_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      global_blacklist: {
-        Row: {
-          country: string | null
-          created_at: string
-          id: string
-          id_hash: string | null
-          license_hash: string | null
-          local_customer_id: string | null
-          name_dob_hash: string | null
-          notes_public: string | null
-          passport_hash: string | null
-          reason_category: string
-          reject_reason: string | null
-          reviewed_at: string | null
-          reviewed_by_user_id: string | null
-          severity: number
-          status: string
-          submitted_at: string
-          submitted_by_company_id: string
-        }
-        Insert: {
-          country?: string | null
-          created_at?: string
-          id?: string
-          id_hash?: string | null
-          license_hash?: string | null
-          local_customer_id?: string | null
-          name_dob_hash?: string | null
-          notes_public?: string | null
-          passport_hash?: string | null
-          reason_category: string
-          reject_reason?: string | null
-          reviewed_at?: string | null
-          reviewed_by_user_id?: string | null
-          severity?: number
-          status?: string
-          submitted_at?: string
-          submitted_by_company_id: string
-        }
-        Update: {
-          country?: string | null
-          created_at?: string
-          id?: string
-          id_hash?: string | null
-          license_hash?: string | null
-          local_customer_id?: string | null
-          name_dob_hash?: string | null
-          notes_public?: string | null
-          passport_hash?: string | null
-          reason_category?: string
-          reject_reason?: string | null
-          reviewed_at?: string | null
-          reviewed_by_user_id?: string | null
-          severity?: number
-          status?: string
-          submitted_at?: string
-          submitted_by_company_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "global_blacklist_local_customer_id_fkey"
-            columns: ["local_customer_id"]
-            isOneToOne: false
-            referencedRelation: "customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "global_blacklist_submitted_by_company_id_fkey"
-            columns: ["submitted_by_company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      inquiries: {
-        Row: {
-          additional_driver: boolean
-          admin_notes: string | null
-          automatic_transmission: boolean
-          child_seats: number
-          city_slug: string | null
-          company_id: string | null
-          company_name: string | null
-          company_slug: string | null
-          created_at: string
-          cross_border: boolean
-          cross_border_countries: string[]
-          customer_email: string | null
-          customer_name: string
-          customer_phone: string
-          customer_response: string | null
-          customer_response_at: string | null
-          driver_age: number
-          forwarded_at: string | null
-          id: string
-          no_deposit: boolean
-          notes: string | null
-          operator_response: string | null
-          operator_response_at: string | null
-          payment_method: string | null
-          pickup_datetime: string
-          pickup_location: string
-          quoted_price: number | null
-          response_token: string
-          return_datetime: string
-          return_location: string | null
-          source: string
-          status: string
-          vehicle_type: string
-        }
-        Insert: {
-          additional_driver?: boolean
-          admin_notes?: string | null
-          automatic_transmission?: boolean
-          child_seats?: number
-          city_slug?: string | null
-          company_id?: string | null
-          company_name?: string | null
-          company_slug?: string | null
-          created_at?: string
-          cross_border?: boolean
-          cross_border_countries?: string[]
-          customer_email?: string | null
-          customer_name: string
-          customer_phone: string
-          customer_response?: string | null
-          customer_response_at?: string | null
-          driver_age: number
-          forwarded_at?: string | null
-          id?: string
-          no_deposit?: boolean
-          notes?: string | null
-          operator_response?: string | null
-          operator_response_at?: string | null
-          payment_method?: string | null
-          pickup_datetime: string
-          pickup_location: string
-          quoted_price?: number | null
-          response_token?: string
-          return_datetime: string
-          return_location?: string | null
-          source?: string
-          status?: string
-          vehicle_type: string
-        }
-        Update: {
-          additional_driver?: boolean
-          admin_notes?: string | null
-          automatic_transmission?: boolean
-          child_seats?: number
-          city_slug?: string | null
-          company_id?: string | null
-          company_name?: string | null
-          company_slug?: string | null
-          created_at?: string
-          cross_border?: boolean
-          cross_border_countries?: string[]
-          customer_email?: string | null
-          customer_name?: string
-          customer_phone?: string
-          customer_response?: string | null
-          customer_response_at?: string | null
-          driver_age?: number
-          forwarded_at?: string | null
-          id?: string
-          no_deposit?: boolean
-          notes?: string | null
-          operator_response?: string | null
-          operator_response_at?: string | null
-          payment_method?: string | null
-          pickup_datetime?: string
-          pickup_location?: string
-          quoted_price?: number | null
-          response_token?: string
-          return_datetime?: string
-          return_location?: string | null
-          source?: string
-          status?: string
-          vehicle_type?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "inquiries_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      invoice_items: {
-        Row: {
-          created_at: string
-          description: string
-          id: string
-          invoice_id: string
-          line_total: number
-          quantity: number
-          sort_order: number
-          unit_price: number
-          vat_rate: number
-        }
-        Insert: {
-          created_at?: string
-          description: string
-          id?: string
-          invoice_id: string
-          line_total?: number
-          quantity?: number
-          sort_order?: number
-          unit_price?: number
-          vat_rate?: number
-        }
-        Update: {
-          created_at?: string
-          description?: string
-          id?: string
-          invoice_id?: string
-          line_total?: number
-          quantity?: number
-          sort_order?: number
-          unit_price?: number
-          vat_rate?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "invoice_items_invoice_id_fkey"
-            columns: ["invoice_id"]
-            isOneToOne: false
-            referencedRelation: "invoices"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      invoices: {
-        Row: {
-          booking_id: string | null
-          buyer_address: string | null
-          buyer_email: string | null
-          buyer_name: string
-          buyer_reg_number: string | null
-          buyer_type: string
-          buyer_vat_number: string | null
-          cancelled_at: string | null
-          company_id: string
-          created_at: string
-          currency: string
-          customer_id: string | null
-          due_date: string | null
-          id: string
-          invoice_number: string
-          issue_date: string
-          notes: string | null
-          paid_at: string | null
-          payment_terms: string | null
-          seller_address: string | null
-          seller_bank_name: string | null
-          seller_iban: string | null
-          seller_name: string
-          seller_reg_number: string | null
-          seller_swift: string | null
-          seller_vat_number: string | null
-          sent_at: string | null
-          status: string
-          subtotal: number
-          total: number
-          updated_at: string
-          vat_amount: number
-        }
-        Insert: {
-          booking_id?: string | null
-          buyer_address?: string | null
-          buyer_email?: string | null
-          buyer_name: string
-          buyer_reg_number?: string | null
-          buyer_type?: string
-          buyer_vat_number?: string | null
-          cancelled_at?: string | null
-          company_id: string
-          created_at?: string
-          currency?: string
-          customer_id?: string | null
-          due_date?: string | null
-          id?: string
-          invoice_number: string
-          issue_date?: string
-          notes?: string | null
-          paid_at?: string | null
-          payment_terms?: string | null
-          seller_address?: string | null
-          seller_bank_name?: string | null
-          seller_iban?: string | null
-          seller_name: string
-          seller_reg_number?: string | null
-          seller_swift?: string | null
-          seller_vat_number?: string | null
-          sent_at?: string | null
-          status?: string
-          subtotal?: number
-          total?: number
-          updated_at?: string
-          vat_amount?: number
-        }
-        Update: {
-          booking_id?: string | null
-          buyer_address?: string | null
-          buyer_email?: string | null
-          buyer_name?: string
-          buyer_reg_number?: string | null
-          buyer_type?: string
-          buyer_vat_number?: string | null
-          cancelled_at?: string | null
-          company_id?: string
-          created_at?: string
-          currency?: string
-          customer_id?: string | null
-          due_date?: string | null
-          id?: string
-          invoice_number?: string
-          issue_date?: string
-          notes?: string | null
-          paid_at?: string | null
-          payment_terms?: string | null
-          seller_address?: string | null
-          seller_bank_name?: string | null
-          seller_iban?: string | null
-          seller_name?: string
-          seller_reg_number?: string | null
-          seller_swift?: string | null
-          seller_vat_number?: string | null
-          sent_at?: string | null
-          status?: string
-          subtotal?: number
-          total?: number
-          updated_at?: string
-          vat_amount?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "invoices_booking_id_fkey"
-            columns: ["booking_id"]
-            isOneToOne: false
-            referencedRelation: "bookings"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "invoices_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "invoices_customer_id_fkey"
-            columns: ["customer_id"]
-            isOneToOne: false
-            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
         ]
@@ -1196,6 +487,7 @@ export type Database = {
           young_driver_max_age: number | null
           young_driver_price_per_day: number | null
         }
+        ComputedFields: never
         Insert: {
           additional_driver_max_price?: number | null
           additional_driver_price_per_day?: number | null
@@ -1296,6 +588,118 @@ export type Database = {
           },
         ]
       }
+      company_expenses: {
+        Row: {
+          amount: number
+          category: Database["public"]["Enums"]["expense_category"]
+          company_id: string
+          covers_from: string | null
+          covers_until: string | null
+          created_at: string
+          date: string
+          description: string
+          id: string
+          invoice_number: string | null
+          is_recurring: boolean
+          notes: string | null
+          quantity: number | null
+          supplier: string | null
+          unit: string | null
+          vehicle_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number
+          category?: Database["public"]["Enums"]["expense_category"]
+          company_id: string
+          covers_from?: string | null
+          covers_until?: string | null
+          created_at?: string
+          date: string
+          description: string
+          id?: string
+          invoice_number?: string | null
+          is_recurring?: boolean
+          notes?: string | null
+          quantity?: number | null
+          supplier?: string | null
+          unit?: string | null
+          vehicle_id?: string | null
+        }
+        Update: {
+          amount?: number
+          category?: Database["public"]["Enums"]["expense_category"]
+          company_id?: string
+          covers_from?: string | null
+          covers_until?: string | null
+          created_at?: string
+          date?: string
+          description?: string
+          id?: string
+          invoice_number?: string | null
+          is_recurring?: boolean
+          notes?: string | null
+          quantity?: number | null
+          supplier?: string | null
+          unit?: string | null
+          vehicle_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_expenses_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_expenses_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_fleet_summary: {
+        Row: {
+          age_range: string | null
+          company_id: string
+          fleet_count_max: number | null
+          fleet_count_min: number | null
+          fleet_description: string | null
+          fuel_mix: string | null
+          transmission_mix: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          age_range?: string | null
+          company_id: string
+          fleet_count_max?: number | null
+          fleet_count_min?: number | null
+          fleet_description?: string | null
+          fuel_mix?: string | null
+          transmission_mix?: string | null
+        }
+        Update: {
+          age_range?: string | null
+          company_id?: string
+          fleet_count_max?: number | null
+          fleet_count_min?: number | null
+          fleet_description?: string | null
+          fuel_mix?: string | null
+          transmission_mix?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_fleet_summary_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       company_insurance_options: {
         Row: {
           code: string
@@ -1306,6 +710,7 @@ export type Database = {
           price: number
           price_kind: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           company_id: string
@@ -1334,6 +739,670 @@ export type Database = {
           },
         ]
       }
+      company_members: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_members_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customers: {
+        Row: {
+          address: string | null
+          billing_address: string | null
+          blacklist_reason: string | null
+          blacklisted: boolean
+          company_id: string
+          company_name: string | null
+          company_reg_number: string | null
+          company_vat_number: string | null
+          created_at: string
+          customer_type: string | null
+          date_of_birth: string | null
+          driver_license_expiry: string | null
+          driver_license_number: string | null
+          email: string | null
+          full_name: string
+          id: string
+          id_expiry: string | null
+          id_number: string | null
+          language: string | null
+          notes: string | null
+          passport_number: string | null
+          phone: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          billing_address?: string | null
+          blacklist_reason?: string | null
+          blacklisted?: boolean
+          company_id: string
+          company_name?: string | null
+          company_reg_number?: string | null
+          company_vat_number?: string | null
+          created_at?: string
+          customer_type?: string | null
+          date_of_birth?: string | null
+          driver_license_expiry?: string | null
+          driver_license_number?: string | null
+          email?: string | null
+          full_name: string
+          id?: string
+          id_expiry?: string | null
+          id_number?: string | null
+          language?: string | null
+          notes?: string | null
+          passport_number?: string | null
+          phone: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          billing_address?: string | null
+          blacklist_reason?: string | null
+          blacklisted?: boolean
+          company_id?: string
+          company_name?: string | null
+          company_reg_number?: string | null
+          company_vat_number?: string | null
+          created_at?: string
+          customer_type?: string | null
+          date_of_birth?: string | null
+          driver_license_expiry?: string | null
+          driver_license_number?: string | null
+          email?: string | null
+          full_name?: string
+          id?: string
+          id_expiry?: string | null
+          id_number?: string | null
+          language?: string | null
+          notes?: string | null
+          passport_number?: string | null
+          phone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customers_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      demo_requests: {
+        Row: {
+          city: string | null
+          company_name: string | null
+          contacted_at: string | null
+          created_at: string
+          email: string
+          fleet_bucket:
+            | Database["public"]["Enums"]["demo_request_fleet_bucket"]
+            | null
+          id: string
+          ip_hash: string | null
+          message: string | null
+          name: string
+          notes: string | null
+          phone: string | null
+          source: string
+          status: Database["public"]["Enums"]["demo_request_status"]
+          user_agent: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          city?: string | null
+          company_name?: string | null
+          contacted_at?: string | null
+          created_at?: string
+          email: string
+          fleet_bucket?:
+            | Database["public"]["Enums"]["demo_request_fleet_bucket"]
+            | null
+          id?: string
+          ip_hash?: string | null
+          message?: string | null
+          name: string
+          notes?: string | null
+          phone?: string | null
+          source?: string
+          status?: Database["public"]["Enums"]["demo_request_status"]
+          user_agent?: string | null
+        }
+        Update: {
+          city?: string | null
+          company_name?: string | null
+          contacted_at?: string | null
+          created_at?: string
+          email?: string
+          fleet_bucket?:
+            | Database["public"]["Enums"]["demo_request_fleet_bucket"]
+            | null
+          id?: string
+          ip_hash?: string | null
+          message?: string | null
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          source?: string
+          status?: Database["public"]["Enums"]["demo_request_status"]
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
+      expense_payees: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          name: string
+          notes: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          name: string
+          notes?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expense_payees_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      garage_presets: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          name: string
+          notes: string | null
+          phone: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          name: string
+          notes?: string | null
+          phone?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          phone?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "garage_presets_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      global_blacklist: {
+        Row: {
+          country: string | null
+          created_at: string
+          id: string
+          id_hash: string | null
+          license_hash: string | null
+          local_customer_id: string | null
+          name_dob_hash: string | null
+          notes_public: string | null
+          passport_hash: string | null
+          reason_category: string
+          reject_reason: string | null
+          reviewed_at: string | null
+          reviewed_by_user_id: string | null
+          severity: number
+          status: string
+          submitted_at: string
+          submitted_by_company_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          country?: string | null
+          created_at?: string
+          id?: string
+          id_hash?: string | null
+          license_hash?: string | null
+          local_customer_id?: string | null
+          name_dob_hash?: string | null
+          notes_public?: string | null
+          passport_hash?: string | null
+          reason_category: string
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by_user_id?: string | null
+          severity?: number
+          status?: string
+          submitted_at?: string
+          submitted_by_company_id: string
+        }
+        Update: {
+          country?: string | null
+          created_at?: string
+          id?: string
+          id_hash?: string | null
+          license_hash?: string | null
+          local_customer_id?: string | null
+          name_dob_hash?: string | null
+          notes_public?: string | null
+          passport_hash?: string | null
+          reason_category?: string
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by_user_id?: string | null
+          severity?: number
+          status?: string
+          submitted_at?: string
+          submitted_by_company_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "global_blacklist_local_customer_id_fkey"
+            columns: ["local_customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "global_blacklist_submitted_by_company_id_fkey"
+            columns: ["submitted_by_company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inquiries: {
+        Row: {
+          additional_driver: boolean
+          admin_notes: string | null
+          automatic_transmission: boolean
+          child_seats: number
+          city_slug: string | null
+          company_id: string | null
+          company_name: string | null
+          company_slug: string | null
+          created_at: string
+          cross_border: boolean
+          cross_border_countries: string[]
+          customer_email: string | null
+          customer_name: string
+          customer_phone: string
+          customer_response: string | null
+          customer_response_at: string | null
+          driver_age: number
+          forwarded_at: string | null
+          group_id: string | null
+          id: string
+          no_deposit: boolean
+          notes: string | null
+          operator_response: string | null
+          operator_response_at: string | null
+          payment_method: string | null
+          pickup_datetime: string
+          pickup_location: string
+          quoted_price: number | null
+          receive_multiple_offers: boolean
+          response_token: string
+          return_datetime: string
+          return_location: string | null
+          source: string
+          status: string
+          vehicle_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          additional_driver?: boolean
+          admin_notes?: string | null
+          automatic_transmission?: boolean
+          child_seats?: number
+          city_slug?: string | null
+          company_id?: string | null
+          company_name?: string | null
+          company_slug?: string | null
+          created_at?: string
+          cross_border?: boolean
+          cross_border_countries?: string[]
+          customer_email?: string | null
+          customer_name: string
+          customer_phone: string
+          customer_response?: string | null
+          customer_response_at?: string | null
+          driver_age: number
+          forwarded_at?: string | null
+          group_id?: string | null
+          id?: string
+          no_deposit?: boolean
+          notes?: string | null
+          operator_response?: string | null
+          operator_response_at?: string | null
+          payment_method?: string | null
+          pickup_datetime: string
+          pickup_location: string
+          quoted_price?: number | null
+          receive_multiple_offers?: boolean
+          response_token?: string
+          return_datetime: string
+          return_location?: string | null
+          source?: string
+          status?: string
+          vehicle_type: string
+        }
+        Update: {
+          additional_driver?: boolean
+          admin_notes?: string | null
+          automatic_transmission?: boolean
+          child_seats?: number
+          city_slug?: string | null
+          company_id?: string | null
+          company_name?: string | null
+          company_slug?: string | null
+          created_at?: string
+          cross_border?: boolean
+          cross_border_countries?: string[]
+          customer_email?: string | null
+          customer_name?: string
+          customer_phone?: string
+          customer_response?: string | null
+          customer_response_at?: string | null
+          driver_age?: number
+          forwarded_at?: string | null
+          group_id?: string | null
+          id?: string
+          no_deposit?: boolean
+          notes?: string | null
+          operator_response?: string | null
+          operator_response_at?: string | null
+          payment_method?: string | null
+          pickup_datetime?: string
+          pickup_location?: string
+          quoted_price?: number | null
+          receive_multiple_offers?: boolean
+          response_token?: string
+          return_datetime?: string
+          return_location?: string | null
+          source?: string
+          status?: string
+          vehicle_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inquiries_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_items: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          invoice_id: string
+          line_total: number
+          quantity: number
+          sort_order: number
+          unit_price: number
+          vat_rate: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          invoice_id: string
+          line_total?: number
+          quantity?: number
+          sort_order?: number
+          unit_price?: number
+          vat_rate?: number
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          invoice_id?: string
+          line_total?: number
+          quantity?: number
+          sort_order?: number
+          unit_price?: number
+          vat_rate?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_items_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoices: {
+        Row: {
+          booking_id: string | null
+          buyer_address: string | null
+          buyer_email: string | null
+          buyer_name: string
+          buyer_reg_number: string | null
+          buyer_type: string
+          buyer_vat_number: string | null
+          cancelled_at: string | null
+          company_id: string
+          created_at: string
+          currency: string
+          customer_id: string | null
+          due_date: string | null
+          id: string
+          invoice_number: string
+          issue_date: string
+          notes: string | null
+          paid_at: string | null
+          payment_terms: string | null
+          seller_address: string | null
+          seller_bank_name: string | null
+          seller_iban: string | null
+          seller_name: string
+          seller_reg_number: string | null
+          seller_swift: string | null
+          seller_vat_number: string | null
+          sent_at: string | null
+          status: string
+          subtotal: number
+          total: number
+          updated_at: string
+          vat_amount: number
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id?: string | null
+          buyer_address?: string | null
+          buyer_email?: string | null
+          buyer_name: string
+          buyer_reg_number?: string | null
+          buyer_type?: string
+          buyer_vat_number?: string | null
+          cancelled_at?: string | null
+          company_id: string
+          created_at?: string
+          currency?: string
+          customer_id?: string | null
+          due_date?: string | null
+          id?: string
+          invoice_number: string
+          issue_date?: string
+          notes?: string | null
+          paid_at?: string | null
+          payment_terms?: string | null
+          seller_address?: string | null
+          seller_bank_name?: string | null
+          seller_iban?: string | null
+          seller_name: string
+          seller_reg_number?: string | null
+          seller_swift?: string | null
+          seller_vat_number?: string | null
+          sent_at?: string | null
+          status?: string
+          subtotal?: number
+          total?: number
+          updated_at?: string
+          vat_amount?: number
+        }
+        Update: {
+          booking_id?: string | null
+          buyer_address?: string | null
+          buyer_email?: string | null
+          buyer_name?: string
+          buyer_reg_number?: string | null
+          buyer_type?: string
+          buyer_vat_number?: string | null
+          cancelled_at?: string | null
+          company_id?: string
+          created_at?: string
+          currency?: string
+          customer_id?: string | null
+          due_date?: string | null
+          id?: string
+          invoice_number?: string
+          issue_date?: string
+          notes?: string | null
+          paid_at?: string | null
+          payment_terms?: string | null
+          seller_address?: string | null
+          seller_bank_name?: string | null
+          seller_iban?: string | null
+          seller_name?: string
+          seller_reg_number?: string | null
+          seller_swift?: string | null
+          seller_vat_number?: string | null
+          sent_at?: string | null
+          status?: string
+          subtotal?: number
+          total?: number
+          updated_at?: string
+          vat_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listing_views: {
+        Row: {
+          city_slug: string | null
+          company_id: string
+          company_slug: string
+          created_at: string
+          id: string
+          session_id: string
+          updated_at: string
+          views: number
+        }
+        ComputedFields: never
+        Insert: {
+          city_slug?: string | null
+          company_id: string
+          company_slug: string
+          created_at?: string
+          id?: string
+          session_id: string
+          updated_at?: string
+          views?: number
+        }
+        Update: {
+          city_slug?: string | null
+          company_id?: string
+          company_slug?: string
+          created_at?: string
+          id?: string
+          session_id?: string
+          updated_at?: string
+          views?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_views_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       locations: {
         Row: {
           address: string
@@ -1353,6 +1422,7 @@ export type Database = {
           pickup_allowed: boolean
           return_allowed: boolean
         }
+        ComputedFields: never
         Insert: {
           address: string
           after_hours_fee?: number | null
@@ -1399,92 +1469,6 @@ export type Database = {
           },
         ]
       }
-      listing_views: {
-        Row: {
-          city_slug: string | null
-          company_id: string
-          company_slug: string
-          created_at: string
-          id: string
-          session_id: string
-          updated_at: string
-          views: number
-        }
-        Insert: {
-          city_slug?: string | null
-          company_id: string
-          company_slug: string
-          created_at?: string
-          id?: string
-          session_id: string
-          updated_at?: string
-          views?: number
-        }
-        Update: {
-          city_slug?: string | null
-          company_id?: string
-          company_slug?: string
-          created_at?: string
-          id?: string
-          session_id?: string
-          updated_at?: string
-          views?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "listing_views_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      search_demand: {
-        Row: {
-          city_slug: string
-          created_at: string
-          id: string
-          pickup_date: string | null
-          pickup_time: string | null
-          place_code: string | null
-          place_kind: string | null
-          place_label: string | null
-          return_date: string | null
-          return_time: string | null
-          session_id: string
-          updated_at: string
-        }
-        Insert: {
-          city_slug: string
-          created_at?: string
-          id?: string
-          pickup_date?: string | null
-          pickup_time?: string | null
-          place_code?: string | null
-          place_kind?: string | null
-          place_label?: string | null
-          return_date?: string | null
-          return_time?: string | null
-          session_id: string
-          updated_at?: string
-        }
-        Update: {
-          city_slug?: string
-          created_at?: string
-          id?: string
-          pickup_date?: string | null
-          pickup_time?: string | null
-          place_code?: string | null
-          place_kind?: string | null
-          place_label?: string | null
-          return_date?: string | null
-          return_time?: string | null
-          session_id?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
       maintenance_logs: {
         Row: {
           company_id: string
@@ -1505,6 +1489,7 @@ export type Database = {
           type: Database["public"]["Enums"]["maintenance_type"]
           vehicle_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           cost?: number
@@ -1570,6 +1555,7 @@ export type Database = {
           source: string
           vehicle_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -1615,6 +1601,7 @@ export type Database = {
           notes: string | null
           outcome: string
         }
+        ComputedFields: never
         Insert: {
           channel: string
           company_id: string
@@ -1643,6 +1630,71 @@ export type Database = {
           },
         ]
       }
+      platform_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          value?: NonNullable<Json>
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      search_demand: {
+        Row: {
+          city_slug: string
+          created_at: string
+          id: string
+          pickup_date: string | null
+          pickup_time: string | null
+          place_code: string | null
+          place_kind: string | null
+          place_label: string | null
+          return_date: string | null
+          return_time: string | null
+          session_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          city_slug: string
+          created_at?: string
+          id?: string
+          pickup_date?: string | null
+          pickup_time?: string | null
+          place_code?: string | null
+          place_kind?: string | null
+          place_label?: string | null
+          return_date?: string | null
+          return_time?: string | null
+          session_id: string
+          updated_at?: string
+        }
+        Update: {
+          city_slug?: string
+          created_at?: string
+          id?: string
+          pickup_date?: string | null
+          pickup_time?: string | null
+          place_code?: string | null
+          place_kind?: string | null
+          place_label?: string | null
+          return_date?: string | null
+          return_time?: string | null
+          session_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       vehicles: {
         Row: {
           always_available: boolean
@@ -1652,11 +1704,6 @@ export type Database = {
           company_id: string
           created_at: string
           daily_rate: number | null
-          rate_1_day: number | null
-          rate_2_3_day: number | null
-          rate_4_6_day: number | null
-          rate_monthly: number | null
-          rate_weekly: number | null
           deposit_basic: number | null
           deposit_partial: number | null
           depreciation_mode: string | null
@@ -1669,6 +1716,7 @@ export type Database = {
           id: string
           insurance_number: string | null
           insurance_valid_until: string | null
+          is_representative: boolean
           make: string
           model: string
           notes: string | null
@@ -1677,6 +1725,11 @@ export type Database = {
           plate: string | null
           purchase_date: string | null
           purchase_price: number | null
+          rate_1_day: number | null
+          rate_2_3_day: number | null
+          rate_4_6_day: number | null
+          rate_monthly: number | null
+          rate_weekly: number | null
           registration_number: string | null
           residual_value: number | null
           seats: number | null
@@ -1687,6 +1740,7 @@ export type Database = {
           vin: string | null
           year: number
         }
+        ComputedFields: never
         Insert: {
           always_available?: boolean
           bookable?: boolean
@@ -1695,11 +1749,6 @@ export type Database = {
           company_id: string
           created_at?: string
           daily_rate?: number | null
-          rate_1_day?: number | null
-          rate_2_3_day?: number | null
-          rate_4_6_day?: number | null
-          rate_monthly?: number | null
-          rate_weekly?: number | null
           deposit_basic?: number | null
           deposit_partial?: number | null
           depreciation_mode?: string | null
@@ -1712,6 +1761,7 @@ export type Database = {
           id?: string
           insurance_number?: string | null
           insurance_valid_until?: string | null
+          is_representative?: boolean
           make: string
           model: string
           notes?: string | null
@@ -1720,6 +1770,11 @@ export type Database = {
           plate?: string | null
           purchase_date?: string | null
           purchase_price?: number | null
+          rate_1_day?: number | null
+          rate_2_3_day?: number | null
+          rate_4_6_day?: number | null
+          rate_monthly?: number | null
+          rate_weekly?: number | null
           registration_number?: string | null
           residual_value?: number | null
           seats?: number | null
@@ -1738,11 +1793,6 @@ export type Database = {
           company_id?: string
           created_at?: string
           daily_rate?: number | null
-          rate_1_day?: number | null
-          rate_2_3_day?: number | null
-          rate_4_6_day?: number | null
-          rate_monthly?: number | null
-          rate_weekly?: number | null
           deposit_basic?: number | null
           deposit_partial?: number | null
           depreciation_mode?: string | null
@@ -1755,6 +1805,7 @@ export type Database = {
           id?: string
           insurance_number?: string | null
           insurance_valid_until?: string | null
+          is_representative?: boolean
           make?: string
           model?: string
           notes?: string | null
@@ -1763,6 +1814,11 @@ export type Database = {
           plate?: string | null
           purchase_date?: string | null
           purchase_price?: number | null
+          rate_1_day?: number | null
+          rate_2_3_day?: number | null
+          rate_4_6_day?: number | null
+          rate_monthly?: number | null
+          rate_weekly?: number | null
           registration_number?: string | null
           residual_value?: number | null
           seats?: number | null
@@ -1792,7 +1848,12 @@ export type Database = {
     }
     Enums: {
       booking_insurance: "none" | "partial" | "full"
-      booking_status: "confirmed" | "active" | "returned" | "cancelled" | "pending_payment"
+      booking_status:
+        | "confirmed"
+        | "active"
+        | "returned"
+        | "cancelled"
+        | "pending_payment"
       city_slug:
         | "riga"
         | "tallinn"
@@ -1825,7 +1886,6 @@ export type Database = {
         | "faro"
         | "rome"
         | "milan"
-        | "bergamo"
         | "naples"
         | "catania"
         | "athens"
@@ -1951,6 +2011,7 @@ export type Database = {
         | "wroclaw"
         | "katowice"
         | "poznan"
+        | "bergamo"
       company_status: "unclaimed" | "claimed" | "verified"
       country_code:
         | "LV"
@@ -2031,10 +2092,10 @@ export type Database = {
         | "midsize"
         | "suv"
         | "van"
-        | "electric"
-        | "cargo"
         | "luxury"
         | "other"
+        | "electric"
+        | "cargo"
       vehicle_fuel: "diesel" | "petrol" | "electric" | "hybrid" | "lpg"
       vehicle_status: "available" | "rented" | "maintenance" | "retired"
     }
@@ -2052,12 +2113,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2081,11 +2142,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2106,11 +2167,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2131,11 +2192,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2148,11 +2209,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2165,7 +2226,13 @@ export const Constants = {
   public: {
     Enums: {
       booking_insurance: ["none", "partial", "full"],
-      booking_status: ["confirmed", "active", "returned", "cancelled", "pending_payment"],
+      booking_status: [
+        "confirmed",
+        "active",
+        "returned",
+        "cancelled",
+        "pending_payment",
+      ],
       city_slug: [
         "riga",
         "tallinn",
@@ -2323,6 +2390,7 @@ export const Constants = {
         "wroclaw",
         "katowice",
         "poznan",
+        "bergamo",
       ],
       company_status: ["unclaimed", "claimed", "verified"],
       country_code: [
@@ -2410,10 +2478,10 @@ export const Constants = {
         "midsize",
         "suv",
         "van",
-        "electric",
-        "cargo",
         "luxury",
         "other",
+        "electric",
+        "cargo",
       ],
       vehicle_fuel: ["diesel", "petrol", "electric", "hybrid", "lpg"],
       vehicle_status: ["available", "rented", "maintenance", "retired"],

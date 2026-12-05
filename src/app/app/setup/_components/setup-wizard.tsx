@@ -6,6 +6,7 @@ import { AddressSearch } from "@/components/booking/address-search";
 import { VehiclePhotos } from "@/app/app/fleet/[companyId]/_components/vehicle-photos";
 import { OFFICE_TIME_SLOTS } from "@/lib/booking/dates";
 import type { AddressHit } from "@/lib/booking/address";
+import { WebsiteImport } from "./website-import";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -1408,6 +1409,9 @@ export function SetupWizard({ initial }: SetupWizardProps) {
       </div>
 
       <div className="mt-6 flex-1 md:mt-0">
+        {!initial.listed && (
+          <WebsiteImport companyId={initial.companyId} defaultOpen={step === 0} />
+        )}
         <div className="mb-6">
           <h1 className="text-xl font-bold text-neutral-900">{STEP_LABELS[step]}</h1>
           <p className="mt-1 text-sm text-neutral-500">Step {step + 1} of {STEP_LABELS.length}</p>
