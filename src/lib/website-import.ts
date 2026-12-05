@@ -283,22 +283,35 @@ function pickSubpages(html: string, base: string, isMarkdown: boolean): string[]
 
 type ReadPage = { url: string; text: string; images: PageImage[] };
 
+/** SPAs (React/Vue/Vite) ship a mount point plus SEO filler; the fleet only exists after JS runs. */
+function looksLikeAppShell(html: string): boolean {
+  return (
+    /<div[^>]+id=["'](root|app|__next|__nuxt|svelte)["']/i.test(html) &&
+    /<script[^>]+type=["']module["']|\/_next\/static\/|\/_nuxt\//i.test(html)
+  );
+}
+
 async function readPage(raw: string): Promise<{ page: ReadPage; links: string[] } | null> {
   const fetched = await fetchHtml(raw);
-  if (fetched) {
-    const text = htmlToText(fetched.html);
-    if (text.length >= 400) {
-      return {
-        page: { url: fetched.url, text, images: extractImages(fetched.html, fetched.url) },
-        links: pickSubpages(fetched.html, fetched.url, false),
-      };
-    }
+  const text = fetched ? htmlToText(fetched.html) : "";
+  const needsRender = !fetched || text.length < 400 || (looksLikeAppShell(fetched.html) && text.length < 3000);
+  if (fetched && !needsRender) {
+    return {
+      page: { url: fetched.url, text, images: extractImages(fetched.html, fetched.url) },
+      links: pickSubpages(fetched.html, fetched.url, false),
+    };
   }
   const md = await fetchRendered(raw);
-  if (!md) return null;
+  if (md && md.length > text.length) {
+    return {
+      page: { url: raw, text: md, images: extractMarkdownImages(md, raw) },
+      links: pickSubpages(md, raw, true),
+    };
+  }
+  if (!fetched) return null;
   return {
-    page: { url: raw, text: md, images: extractMarkdownImages(md, raw) },
-    links: pickSubpages(md, raw, true),
+    page: { url: fetched.url, text, images: extractImages(fetched.html, fetched.url) },
+    links: pickSubpages(fetched.html, fetched.url, false),
   };
 }
 

@@ -243,8 +243,8 @@ function Preview({
         </p>
         {draft.cars.length === 0 ? (
           <p className="mt-2 rounded-xl bg-white p-4 text-sm text-neutral-600 ring-1 ring-border">
-            We couldn&apos;t find cars on this website (some sites load their fleet in a booking widget).
-            Your company details will still be filled in — add cars in the Cars step.
+            We couldn&apos;t read your cars from this website yet. Your company details will still be filled
+            in — add cars in the Cars step.
           </p>
         ) : (
           <ul className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
