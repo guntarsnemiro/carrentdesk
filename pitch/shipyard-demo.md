@@ -17,9 +17,9 @@ Say: "Small rentals lose bookings every day because they're invisible online. I 
 - Goal: make every target city bookable now, without waiting for operators.
 
 ## Slide 3 — What we built (live demo)
-**Live booking in 121 cities, built in 2 days**
+**Live booking in 149 cities, built in 2 days**
 - Onboarding from one link: a rental pastes its website and AI reads it, filling in company details, office, delivery, insurance, and cars with prices, deposits and photos. VarnaRentals: link to 6 bookable cars in ~15 seconds, instead of a 5-step form by hand.
-- CarRentDesk-run supply: 4 car classes in each of 121 cities, 484 bookable cars, real VW photos, kept out of the public directory.
+- CarRentDesk-run supply: 4 car classes in each of 149 cities, 596 bookable cars, real VW photos, kept out of the public directory.
 - Booking flow: dates → trip total → insurance and extras → small card fee to confirm; rental paid at pickup.
 - Fee model: 10% of the booking, €19 minimum, €39 cap.
 - Kill switch: live booking off for the whole platform or one city.
@@ -41,7 +41,7 @@ Say: "A well-reasoned failure counts: AI images destroyed trust, and supply alon
 ## Slide 5 — What we learned
 - Trust beats features: real photos, clear price, obvious "pay at pickup".
 - Operator data is messy (duplicates, missing prices, €0 insurance) — the platform must guard against it automatically.
-- AI let a one-person team ship a marketplace across 121 cities in 2 days.
+- AI let a one-person team ship a marketplace across 149 cities in 2 days.
 - AI isn't only how we build; it's in the product. It reads messy rental websites, and the platform checks what it reads: cars only, no made-up prices, nothing overwritten.
 
 ## Slide 6 — Next 3 months (Shipyard Season 3)

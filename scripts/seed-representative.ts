@@ -85,14 +85,21 @@ async function uploadImages(): Promise<Record<string, string>> {
 
 async function qualifyingCities(): Promise<string[]> {
   if (citiesArg) return citiesArg.split(",").map((s) => s.trim()).filter(Boolean);
-  // All cities with >=1 non-representative listed company.
-  const { data, error } = await db
-    .from("companies")
-    .select("city")
-    .not("listed_at", "is", null)
-    .eq("is_representative", false);
-  if (error) throw error;
-  const set = new Set<string>((data ?? []).map((r) => r.city).filter(Boolean));
+  // All cities with >=1 non-representative listed company. PostgREST caps each
+  // response at 1000 rows, so page through or most cities are silently missed.
+  const set = new Set<string>();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db
+      .from("companies")
+      .select("city")
+      .not("listed_at", "is", null)
+      .eq("is_representative", false)
+      .order("id")
+      .range(from, from + 999);
+    if (error) throw error;
+    for (const r of data ?? []) if (r.city) set.add(r.city);
+    if (!data || data.length < 1000) break;
+  }
   let list = [...set];
   if (limitArg) list = list.slice(0, Number(limitArg));
   return list;

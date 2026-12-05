@@ -40,11 +40,11 @@ export function WebsiteImport({ companyId, defaultOpen }: { companyId: string; d
   const [error, setError] = useState("");
   const [draft, setDraft] = useState<WebsiteDraft | null>(null);
   const [picked, setPicked] = useState<boolean[]>([]);
+  const [deposit, setDeposit] = useState("");
   const [result, setResult] = useState<ApplyResult | null>(null);
 
   useEffect(() => {
     if (phase !== "reading") return;
-    setLoadingStep(0);
     const t = setInterval(() => setLoadingStep((s) => Math.min(s + 1, LOADING_STEPS.length - 1)), 2500);
     return () => clearInterval(t);
   }, [phase]);
@@ -52,6 +52,7 @@ export function WebsiteImport({ companyId, defaultOpen }: { companyId: string; d
   async function read(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    setLoadingStep(0);
     setPhase("reading");
     try {
       const { draft } = (await call({ action: "preview", companyId, url })) as { draft: WebsiteDraft };
@@ -69,7 +70,10 @@ export function WebsiteImport({ companyId, defaultOpen }: { companyId: string; d
     setError("");
     setPhase("applying");
     try {
-      const cars = draft.cars.filter((_, i) => picked[i]);
+      const fallbackDeposit = deposit.trim() === "" ? null : Number(deposit);
+      const cars = draft.cars
+        .filter((_, i) => picked[i])
+        .map((car) => (car.deposit == null && fallbackDeposit != null ? { ...car, deposit: fallbackDeposit } : car));
       const res = (await call({ action: "apply", companyId, draft: { ...draft, cars } })) as ApplyResult;
       setResult(res);
       setPhase("done");
@@ -143,9 +147,11 @@ export function WebsiteImport({ companyId, defaultOpen }: { companyId: string; d
           draft={draft}
           picked={picked}
           onToggle={(i) => setPicked((p) => p.map((v, j) => (j === i ? !v : v)))}
+          deposit={deposit}
+          onDeposit={setDeposit}
           applying={phase === "applying"}
           onApply={apply}
-          onReset={() => { setDraft(null); setPhase("idle"); }}
+          onReset={() => { setDraft(null); setDeposit(""); setPhase("idle"); }}
         />
       )}
 
@@ -184,6 +190,8 @@ function Preview({
   draft,
   picked,
   onToggle,
+  deposit,
+  onDeposit,
   applying,
   onApply,
   onReset,
@@ -191,6 +199,8 @@ function Preview({
   draft: WebsiteDraft;
   picked: boolean[];
   onToggle: (i: number) => void;
+  deposit: string;
+  onDeposit: (v: string) => void;
   applying: boolean;
   onApply: () => void;
   onReset: () => void;
@@ -208,6 +218,9 @@ function Preview({
     draft.payment.minDriverAge && `Drivers ${draft.payment.minDriverAge}+`,
   ].filter(Boolean) as string[];
   const count = picked.filter(Boolean).length;
+  const missingDeposit = draft.cars.filter((car, i) => picked[i] && car.deposit == null).length;
+  const depositValid =
+    missingDeposit === 0 || (deposit.trim() !== "" && Number.isFinite(Number(deposit)) && Number(deposit) >= 0);
 
   return (
     <div className="mt-5 space-y-5">
@@ -288,6 +301,37 @@ function Preview({
         )}
       </div>
 
+      {missingDeposit > 0 && (
+        <div className="rounded-xl bg-amber-50 p-4 ring-1 ring-amber-200">
+          <label htmlFor="import-deposit" className="text-sm font-medium text-amber-950">
+            What deposit do you take?
+          </label>
+          <p className="mt-0.5 text-xs text-amber-900">
+            Your website doesn&apos;t show a deposit for {missingDeposit === count ? "your cars" : `${missingDeposit} of these cars`}.
+            Cars need a deposit before they can be booked. We&apos;ll use this amount — you can change any car later.
+            Enter 0 if you don&apos;t take a deposit.
+          </p>
+          <div className="mt-2 flex items-center gap-2">
+            <span className="text-sm text-neutral-600">€</span>
+            <input
+              id="import-deposit"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step={10}
+              value={deposit}
+              onChange={(e) => onDeposit(e.target.value)}
+              placeholder="e.g. 300"
+              className="w-32 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            />
+            <span className="text-xs text-neutral-500">per car</span>
+          </div>
+          {!depositValid && deposit.trim() !== "" && (
+            <p className="mt-1 text-xs text-red-700">Enter an amount in euros.</p>
+          )}
+        </div>
+      )}
+
       {draft.notes.length > 0 && (
         <ul className="list-disc space-y-0.5 pl-5 text-xs text-neutral-500">
           {draft.notes.map((n) => <li key={n}>{n}</li>)}
@@ -303,7 +347,7 @@ function Preview({
         <button
           type="button"
           onClick={onApply}
-          disabled={applying}
+          disabled={applying || !depositValid}
           className="rounded-lg bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
         >
           {applying ? "Adding photos and cars…" : count > 0 ? `Add ${count} ${count === 1 ? "car" : "cars"} and my details` : "Add my details"}
