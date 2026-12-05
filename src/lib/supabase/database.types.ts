@@ -305,6 +305,7 @@ export type Database = {
           outreach_notes: string | null
           phone: string | null
           pipeline_stage: Database["public"]["Enums"]["pipeline_stage"]
+          redirect_to_slug: string | null
           slug: string
           status: Database["public"]["Enums"]["company_status"]
           updated_at: string
@@ -355,6 +356,7 @@ export type Database = {
           outreach_notes?: string | null
           phone?: string | null
           pipeline_stage?: Database["public"]["Enums"]["pipeline_stage"]
+          redirect_to_slug?: string | null
           slug: string
           status?: Database["public"]["Enums"]["company_status"]
           updated_at?: string
@@ -404,6 +406,7 @@ export type Database = {
           outreach_notes?: string | null
           phone?: string | null
           pipeline_stage?: Database["public"]["Enums"]["pipeline_stage"]
+          redirect_to_slug?: string | null
           slug?: string
           status?: Database["public"]["Enums"]["company_status"]
           updated_at?: string
