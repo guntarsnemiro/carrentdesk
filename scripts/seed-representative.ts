@@ -140,7 +140,7 @@ async function seedCity(city: string, images: Record<string, string>): Promise<s
     invoice_legal_name: "Aspero SIA",
     description: "Verified local rental cars, booked through CarRentDesk.",
     phone: "+37126116364",
-    email: "bookings@carrentdesk.com",
+    email: "info@carrentdesk.com",
     whatsapp: "+37126116364",
     updated_at: new Date().toISOString(),
   };
@@ -246,7 +246,7 @@ async function seedCity(city: string, images: Record<string, string>): Promise<s
       rate_weekly: weeklyPerDay(c.daily),
       rate_monthly: monthlyPerDay(c.daily),
       daily_rate: c.daily,
-      deposit_basic: 0,
+      deposit_basic: 300,
       deposit_partial: null,
       photo_urls: [images[c.key]],
       updated_at: new Date().toISOString(),

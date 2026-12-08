@@ -32,15 +32,35 @@ async function call(body: Record<string, unknown>) {
   return json;
 }
 
-export function WebsiteImport({ companyId, defaultOpen }: { companyId: string; defaultOpen: boolean }) {
+type Phase = "idle" | "reading" | "preview" | "applying" | "done";
+type FullInsAnswer = { choice: "" | "yes" | "no"; price: string };
+
+const fullInsKnown = (d: WebsiteDraft) => d.fullInsurance.offered && d.fullInsurance.pricePerDay != null;
+
+export function WebsiteImport({
+  companyId,
+  defaultOpen,
+  onBusyChange,
+}: {
+  companyId: string;
+  defaultOpen: boolean;
+  /** True while an import is in progress or finished — the wizard form below is stale until reload. */
+  onBusyChange?: (busy: boolean) => void;
+}) {
   const [open, setOpen] = useState(defaultOpen);
   const [url, setUrl] = useState("");
-  const [phase, setPhase] = useState<"idle" | "reading" | "preview" | "applying" | "done">("idle");
+  const [phase, setPhase] = useState<Phase>("idle");
+
+  function go(next: Phase) {
+    setPhase(next);
+    onBusyChange?.(next !== "idle");
+  }
   const [loadingStep, setLoadingStep] = useState(0);
   const [error, setError] = useState("");
   const [draft, setDraft] = useState<WebsiteDraft | null>(null);
   const [picked, setPicked] = useState<boolean[]>([]);
   const [deposit, setDeposit] = useState("");
+  const [fullIns, setFullIns] = useState<FullInsAnswer>({ choice: "", price: "" });
   const [result, setResult] = useState<ApplyResult | null>(null);
 
   useEffect(() => {
@@ -53,33 +73,39 @@ export function WebsiteImport({ companyId, defaultOpen }: { companyId: string; d
     e.preventDefault();
     setError("");
     setLoadingStep(0);
-    setPhase("reading");
+    go("reading");
     try {
       const { draft } = (await call({ action: "preview", companyId, url })) as { draft: WebsiteDraft };
       setDraft(draft);
       setPicked(draft.cars.map((car) => car.dailyPrice != null));
-      setPhase("preview");
+      setFullIns({ choice: draft.fullInsurance.offered ? "yes" : "", price: "" });
+      go("preview");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not read the website.");
-      setPhase("idle");
+      go("idle");
     }
   }
 
   async function apply() {
     if (!draft) return;
     setError("");
-    setPhase("applying");
+    go("applying");
     try {
       const fallbackDeposit = deposit.trim() === "" ? null : Number(deposit);
       const cars = draft.cars
         .filter((_, i) => picked[i])
         .map((car) => (car.deposit == null && fallbackDeposit != null ? { ...car, deposit: fallbackDeposit } : car));
-      const res = (await call({ action: "apply", companyId, draft: { ...draft, cars } })) as ApplyResult;
+      const fullInsurance = fullInsKnown(draft)
+        ? draft.fullInsurance
+        : fullIns.choice === "yes"
+          ? { offered: true, pricePerDay: Number(fullIns.price), noDeposit: true }
+          : { offered: false, pricePerDay: null, noDeposit: false };
+      const res = (await call({ action: "apply", companyId, draft: { ...draft, cars, fullInsurance } })) as ApplyResult;
       setResult(res);
-      setPhase("done");
+      go("done");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not import.");
-      setPhase("preview");
+      go("preview");
     }
   }
 
@@ -149,9 +175,11 @@ export function WebsiteImport({ companyId, defaultOpen }: { companyId: string; d
           onToggle={(i) => setPicked((p) => p.map((v, j) => (j === i ? !v : v)))}
           deposit={deposit}
           onDeposit={setDeposit}
+          fullIns={fullIns}
+          onFullIns={setFullIns}
           applying={phase === "applying"}
           onApply={apply}
-          onReset={() => { setDraft(null); setDeposit(""); setPhase("idle"); }}
+          onReset={() => { setDraft(null); setDeposit(""); setFullIns({ choice: "", price: "" }); go("idle"); }}
         />
       )}
 
@@ -178,7 +206,7 @@ export function WebsiteImport({ companyId, defaultOpen }: { companyId: string; d
             onClick={() => window.location.reload()}
             className="rounded-lg bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-800"
           >
-            Review and go live →
+            Continue setup →
           </button>
         </div>
       )}
@@ -192,6 +220,8 @@ function Preview({
   onToggle,
   deposit,
   onDeposit,
+  fullIns,
+  onFullIns,
   applying,
   onApply,
   onReset,
@@ -201,6 +231,8 @@ function Preview({
   onToggle: (i: number) => void;
   deposit: string;
   onDeposit: (v: string) => void;
+  fullIns: FullInsAnswer;
+  onFullIns: (v: FullInsAnswer) => void;
   applying: boolean;
   onApply: () => void;
   onReset: () => void;
@@ -221,6 +253,9 @@ function Preview({
   const missingDeposit = draft.cars.filter((car, i) => picked[i] && car.deposit == null).length;
   const depositValid =
     missingDeposit === 0 || (deposit.trim() !== "" && Number.isFinite(Number(deposit)) && Number(deposit) >= 0);
+  const askFullIns = !fullInsKnown(draft);
+  const fullPriceValid = Number.isFinite(Number(fullIns.price)) && Number(fullIns.price) > 0;
+  const fullInsValid = !askFullIns || fullIns.choice === "no" || (fullIns.choice === "yes" && fullPriceValid);
 
   return (
     <div className="mt-5 space-y-5">
@@ -332,6 +367,49 @@ function Preview({
         </div>
       )}
 
+      {askFullIns && (
+        <div className="rounded-xl bg-amber-50 p-4 ring-1 ring-amber-200">
+          <p className="text-sm font-medium text-amber-950">Do you offer full insurance with no deposit?</p>
+          <p className="mt-0.5 text-xs text-amber-900">
+            Customers can pick it at checkout instead of leaving a deposit. You can change this later.
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-4 text-sm">
+            {(["yes", "no"] as const).map((v) => (
+              <label key={v} className="flex cursor-pointer items-center gap-1.5">
+                <input
+                  type="radio"
+                  name="import-full-insurance"
+                  checked={fullIns.choice === v}
+                  onChange={() => onFullIns({ ...fullIns, choice: v })}
+                  className="size-4 accent-brand-700"
+                />
+                {v === "yes" ? "Yes" : "No"}
+              </label>
+            ))}
+            {fullIns.choice === "yes" && (
+              <span className="flex items-center gap-2">
+                <span className="text-neutral-600">€</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={1}
+                  step={1}
+                  value={fullIns.price}
+                  onChange={(e) => onFullIns({ ...fullIns, price: e.target.value })}
+                  placeholder="e.g. 15"
+                  aria-label="Full insurance price per day"
+                  className="w-24 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                />
+                <span className="text-xs text-neutral-500">per day</span>
+              </span>
+            )}
+          </div>
+          {fullIns.choice === "yes" && fullIns.price.trim() !== "" && !fullPriceValid && (
+            <p className="mt-1 text-xs text-red-700">Enter a daily price in euros.</p>
+          )}
+        </div>
+      )}
+
       {draft.notes.length > 0 && (
         <ul className="list-disc space-y-0.5 pl-5 text-xs text-neutral-500">
           {draft.notes.map((n) => <li key={n}>{n}</li>)}
@@ -347,7 +425,7 @@ function Preview({
         <button
           type="button"
           onClick={onApply}
-          disabled={applying || !depositValid}
+          disabled={applying || !depositValid || !fullInsValid}
           className="rounded-lg bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
         >
           {applying ? "Adding photos and cars…" : count > 0 ? `Add ${count} ${count === 1 ? "car" : "cars"} and my details` : "Add my details"}

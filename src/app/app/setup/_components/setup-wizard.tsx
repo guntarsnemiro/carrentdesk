@@ -1348,6 +1348,7 @@ export function SetupWizard({ initial }: SetupWizardProps) {
   const [step, setStep] = useState(initial.step);
   const [progress, setProgress] = useState<Progress>(initial.progress);
   const [drafts, setDrafts] = useState<Drafts>({});
+  const [importBusy, setImportBusy] = useState(false);
 
   function saveDraft<K extends keyof Drafts>(stepIdx: K, data: Drafts[K]) {
     setDrafts((prev) => ({ ...prev, [stepIdx]: data }));
@@ -1410,8 +1411,9 @@ export function SetupWizard({ initial }: SetupWizardProps) {
 
       <div className="mt-6 flex-1 md:mt-0">
         {!initial.listed && (
-          <WebsiteImport companyId={initial.companyId} defaultOpen={step === 0} />
+          <WebsiteImport companyId={initial.companyId} defaultOpen={step === 0} onBusyChange={setImportBusy} />
         )}
+        {!importBusy && (<>
         <div className="mb-6">
           <h1 className="text-xl font-bold text-neutral-900">{STEP_LABELS[step]}</h1>
           <p className="mt-1 text-sm text-neutral-500">Step {step + 1} of {STEP_LABELS.length}</p>
@@ -1460,6 +1462,7 @@ export function SetupWizard({ initial }: SetupWizardProps) {
             }}
           />
         )}
+        </>)}
       </div>
     </div>
   );
