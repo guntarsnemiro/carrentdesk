@@ -210,6 +210,11 @@ export function BookableCarsSection({ citySlug, companySlug }: Props) {
                 : `No cars free ${formatDateRange(appliedPickup, appliedReturn)}.`
               : `${cars.length} ${cars.length === 1 ? "car" : "cars"} · ${formatDateRange(appliedPickup, appliedReturn)} · ${appliedPickupTime}–${appliedReturnTime} · ${result.days} ${result.days === 1 ? "day" : "days"}`}
           </p>
+          {result.minNoticeHours != null && (
+            <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-100">
+              More cars are available with a pickup at least {result.minNoticeHours} hours from now.
+            </p>
+          )}
           {cars.length > 0 ? (
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 lg:gap-4">
               {cars.map((car) => (

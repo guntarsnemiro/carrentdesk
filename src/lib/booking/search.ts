@@ -4,7 +4,12 @@ import { isVehicleBlocked, type BlockingBooking } from "@/lib/booking/availabili
 import { quoteForDates, rentalDays } from "@/lib/booking/platform-fee";
 import { CITY_PLACE_ID, rateForDays, sortInsurance, type CappedPrice, type FuelPolicy, type InsuranceCode, type OfferPlace, type PlaceKind, type PriceKind, type PublicOffer, type VehicleRates } from "@/lib/booking/offer";
 import { PILOT_CITY_SLUG, PILOT_COMPANY_SLUG } from "@/lib/booking/pilot";
-import { getLiveBookingSettings, representativeVisible } from "@/lib/booking/live-mode";
+import {
+  REPRESENTATIVE_MIN_NOTICE_HOURS,
+  getLiveBookingSettings,
+  representativeNoticeMet,
+  representativeVisible,
+} from "@/lib/booking/live-mode";
 import { getCityBySlug } from "@/lib/cities";
 import type { AvailableCarsResult, PublicBookableCar } from "@/lib/booking/public-types";
 
@@ -187,8 +192,14 @@ export async function findAvailableCars(opts: {
 
   const blocking = (bookings ?? []) as BlockingBooking[];
   const cars: PublicBookableCar[] = [];
+  const noticeMet = representativeNoticeMet(start, now);
+  let skippedForNotice = false;
 
   for (const v of candidates) {
+    if (v.is_representative && !noticeMet) {
+      skippedForNotice = true;
+      continue;
+    }
     if (!v.always_available && isVehicleBlocked(blocking, v.id, start, end, { now })) continue;
     const rate = rateForDays(ratesOf(v), rentalDays(start, end));
     if (rate == null) continue;
@@ -205,6 +216,7 @@ export async function findAvailableCars(opts: {
     end: end.toISOString(),
     days,
     cars,
+    ...(skippedForNotice ? { minNoticeHours: REPRESENTATIVE_MIN_NOTICE_HOURS } : {}),
   };
 }
 
@@ -271,9 +283,15 @@ export async function findAvailableCarsForCity(opts: {
 
   const blocking = (bookings ?? []) as BlockingBooking[];
   const cars: PublicBookableCar[] = [];
+  const noticeMet = representativeNoticeMet(start, now);
+  let skippedForNotice = false;
 
   for (const v of candidates) {
     const company = v.companies!;
+    if (v.is_representative && !noticeMet) {
+      skippedForNotice = true;
+      continue;
+    }
     if (!v.always_available && isVehicleBlocked(blocking, v.id, start, end, { now })) continue;
     const rate = rateForDays(ratesOf(v), rentalDays(start, end));
     if (rate == null) continue;
@@ -288,6 +306,7 @@ export async function findAvailableCarsForCity(opts: {
     end: end.toISOString(),
     days,
     cars,
+    ...(skippedForNotice ? { minNoticeHours: REPRESENTATIVE_MIN_NOTICE_HOURS } : {}),
   };
 }
 
@@ -298,6 +317,8 @@ export type PublicCarDetail = {
   start: string;
   end: string;
   days: number;
+  /** Set when this car can't be booked because the pickup is too soon. */
+  minNoticeHours: number | null;
 };
 
 /** One public car for the booking page. 404 unless the company is listed and the car is ready. */
@@ -350,13 +371,14 @@ export async function getPublicCar(opts: {
     .neq("status", "cancelled");
   if (bookingError) throw bookingError;
 
-  const available = Boolean((vehicle as VehicleRow).always_available) || !isVehicleBlocked(
+  const tooSoon = Boolean((vehicle as VehicleRow).is_representative) && !representativeNoticeMet(start, now);
+  const available = !tooSoon && (Boolean((vehicle as VehicleRow).always_available) || !isVehicleBlocked(
     (bookings ?? []) as BlockingBooking[],
     vehicle.id,
     start,
     end,
     { now },
-  );
+  ));
   const rate = rateForDays(ratesOf(vehicle as VehicleRow), rentalDays(start, end)) ?? Number(vehicle.daily_rate);
   const quote = quoteForDates(rate, start, end);
 
@@ -367,6 +389,7 @@ export async function getPublicCar(opts: {
     start: start.toISOString(),
     end: end.toISOString(),
     days: quote.days,
+    minNoticeHours: tooSoon ? REPRESENTATIVE_MIN_NOTICE_HOURS : null,
   };
 }
 

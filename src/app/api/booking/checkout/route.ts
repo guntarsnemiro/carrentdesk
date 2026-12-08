@@ -137,6 +137,9 @@ export async function POST(request: Request) {
     selection.driverAge = age;
 
     const detail = await getPublicCar({ vehicleId, start, end });
+    if (detail.minNoticeHours != null) {
+      throw new CheckoutError(`This car must be booked at least ${detail.minNoticeHours} hours before pickup. Pick a later pickup time.`, 400);
+    }
     if (!detail.car.available) {
       throw new CheckoutError("This car was just taken for those dates. Pick another car or different dates.", 409);
     }

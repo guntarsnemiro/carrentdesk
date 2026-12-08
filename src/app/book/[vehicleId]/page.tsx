@@ -104,6 +104,7 @@ export default async function BookCarPage({ params, searchParams }: PageProps) {
         citySlug={citySlug}
         offer={detail.offer}
         hasOptions={detail.offer != null}
+        minNoticeHours={detail.minNoticeHours}
       />
     </>
   );

@@ -31,6 +31,13 @@ export async function getLiveBookingSettings(): Promise<LiveBookingSettings> {
   return { mode: v.mode ?? "ON", cityOverrides: v.city_overrides ?? {} };
 }
 
+/** Representative cars need a partner arranged before pickup, so short-notice pickups are not offered. */
+export const REPRESENTATIVE_MIN_NOTICE_HOURS = 48;
+
+export function representativeNoticeMet(start: Date, now: Date): boolean {
+  return start.getTime() - now.getTime() >= REPRESENTATIVE_MIN_NOTICE_HOURS * 60 * 60 * 1000;
+}
+
 /** Representative cars surface only when the effective mode is ON. */
 export function representativeVisible(settings: LiveBookingSettings, city?: string | null): boolean {
   const effective = (city && settings.cityOverrides[city]) || settings.mode;

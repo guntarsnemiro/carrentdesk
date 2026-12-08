@@ -20,6 +20,8 @@ type Props = {
   offer: PublicOffer | null;
   /** true when the offer has insurance/pickup choices worth showing on the options page */
   hasOptions: boolean;
+  /** Set when the pickup is sooner than this car's minimum notice. */
+  minNoticeHours: number | null;
 };
 
 export function CarBookingClient({
@@ -33,6 +35,7 @@ export function CarBookingClient({
   citySlug,
   offer,
   hasOptions,
+  minNoticeHours,
 }: Props) {
   const [activePhoto, setActivePhoto] = useState(0);
   const photo = car.photoUrls[activePhoto] ?? car.photoUrls[0];
@@ -156,7 +159,9 @@ export function CarBookingClient({
           {!car.available ? (
             <div className="mt-5 space-y-3">
               <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-100">
-                Not available for these dates.
+                {minNoticeHours != null
+                  ? `This car must be booked at least ${minNoticeHours} hours before pickup. Pick a later pickup time.`
+                  : "Not available for these dates."}
               </p>
               <Link
                 href={searchHref}

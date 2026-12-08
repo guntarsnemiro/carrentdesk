@@ -28,6 +28,8 @@ export type AvailableCarsResult = {
   end: string;
   days: number;
   cars: PublicBookableCar[];
+  /** Set when some cars were left out because the pickup is sooner than their minimum notice. */
+  minNoticeHours?: number;
 };
 
 export function carTitle(car: Pick<PublicBookableCar, "make" | "model">): string {
