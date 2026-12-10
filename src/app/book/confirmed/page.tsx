@@ -71,7 +71,7 @@ export default async function BookingConfirmedPage({
   const db = createServiceRoleClient();
   const { data: booking } = await db
     .from("bookings")
-    .select("id, status, start_at, end_at, rental_total, platform_fee, pickup_location, return_location, company_id, vehicle_id")
+    .select("id, status, start_at, end_at, rental_total, platform_fee, pickup_location, return_location, company_id, vehicle_id, external_status, external_number")
     .eq("stripe_session_id", sessionId)
     .maybeSingle();
 
@@ -95,6 +95,35 @@ export default async function BookingConfirmedPage({
   const confirmed = booking.status === "confirmed" || booking.status === "active" || booking.status === "returned";
   const cityName = company ? (getCityBySlug(company.city)?.name ?? company.city) : "";
   const title = vehicle ? carTitle({ make: vehicle.make, model: vehicle.model }) : "Your car";
+
+  if (booking.external_status === "failed") {
+    return (
+      <Shell title="Booking not confirmed">
+        <p>
+          Sorry, {company?.name ?? "the rental company"} could not confirm {title} for your dates. The confirmation fee of{" "}
+          {formatEur(Number(booking.platform_fee ?? 0))} is refunded to your card. You will get an email about it too.
+        </p>
+        {company && (
+          <p className="mt-6">
+            <Link href={`/${company.city}`} className="text-brand-700 hover:underline">
+              Find another car in {cityName}
+            </Link>
+          </p>
+        )}
+      </Shell>
+    );
+  }
+
+  if (confirmed && (booking.external_status === "pending" || booking.external_status === "placing")) {
+    return (
+      <Shell title="Payment received">
+        <p>
+          We are confirming {title} with {company?.name ?? "the rental company"} now. You will get the confirmation email
+          within a few minutes. If they cannot provide the car, the confirmation fee is refunded to your card.
+        </p>
+      </Shell>
+    );
+  }
 
   if (!confirmed) {
     return (
@@ -122,6 +151,7 @@ export default async function BookingConfirmedPage({
         This card payment was the confirmation fee only. A confirmation email is on its way, with a link if you need to cancel.
       </p>
       <dl className="mt-8 space-y-3 text-sm">
+        {booking.external_number && <Row label="Booking number" value={booking.external_number} />}
         <Row label="Pickup" value={when(booking.start_at)} />
         <Row label="Return" value={when(booking.end_at)} />
         {booking.pickup_location && <Row label="Pickup place" value={booking.pickup_location} />}

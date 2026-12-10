@@ -19,9 +19,17 @@ export type BookingNotice = {
   deposit: number | null;
   fee: number;
   cancelUrl: string;
-  officeUrl: string;
+  /** Null for connected suppliers, who manage bookings in their own system. */
+  officeUrl: string | null;
   /** True when the customer cancelled. False when the rental cancelled. */
   customerCancelled?: boolean;
+  /** Booking number in the supplier's own system. */
+  supplierNumber?: string | null;
+  /** The supplier's system refused the paid booking. */
+  supplierFailed?: boolean;
+  supplierError?: string | null;
+  /** The supplier's own booking was cancelled too. */
+  supplierCancelled?: boolean;
 };
 
 export type NoticeLetter = { subject: string; text: string };
@@ -46,6 +54,7 @@ export function customerConfirmedCopy(notice: BookingNotice): NoticeLetter {
   const phone = notice.companyPhone ? ` Phone: ${notice.companyPhone}.` : "";
   const lines = [
     `${notice.carPublic} is booked with ${notice.companyName}.${phone}`,
+    notice.supplierNumber ? `Booking number: ${notice.supplierNumber}` : null,
     ``,
     ...tripLines(notice, true),
     notice.request ? `Your request: ${notice.request}` : null,
@@ -73,7 +82,9 @@ export function rentalConfirmedCopy(notice: BookingNotice): NoticeLetter {
   const lines = [
     `Hi ${notice.companyName},`,
     ``,
-    `You have a new booking.`,
+    notice.supplierNumber
+      ? `You have a new booking from CarRentDesk. It is already in your booking system as ${notice.supplierNumber}.`
+      : `You have a new booking.`,
     ``,
     `Car: ${notice.carOffice}`,
     notice.plate ? `Plate: ${notice.plate}` : null,
@@ -88,9 +99,9 @@ export function rentalConfirmedCopy(notice: BookingNotice): NoticeLetter {
     `Collect at pickup: ${formatEur(notice.rentalTotal)}`,
     depositSentence(notice.deposit),
     ``,
-    `Open the booking:`,
+    notice.officeUrl ? `Open the booking:` : null,
     notice.officeUrl,
-    ``,
+    notice.officeUrl ? `` : null,
     notice.customerEmail
       ? `Reply to this email to reach ${notice.customerName}.`
       : `Call the customer on ${notice.customerPhone}.`,
@@ -107,20 +118,45 @@ export function rentalConfirmedCopy(notice: BookingNotice): NoticeLetter {
 export function customerCancelledCopy(notice: BookingNotice): NoticeLetter {
   const refunded = !notice.customerCancelled;
   const lines = [
-    notice.customerCancelled
-      ? `Your booking of ${notice.carPublic} with ${notice.companyName} is cancelled.`
-      : `${notice.companyName} cancelled your booking of ${notice.carPublic}.`,
+    notice.supplierFailed
+      ? `Sorry, ${notice.companyName} could not confirm ${notice.carPublic} for your dates, so this booking did not go through.`
+      : notice.customerCancelled
+        ? `Your booking of ${notice.carPublic} with ${notice.companyName} is cancelled.`
+        : `${notice.companyName} cancelled your booking of ${notice.carPublic}.`,
     ``,
     ...tripLines(notice, false),
     ``,
     refunded
       ? `The confirmation fee of ${formatEur(notice.fee)} is refunded to your card.`
       : `The confirmation fee of ${formatEur(notice.fee)} is not returned.`,
+    notice.supplierFailed ? `Please search again for another car. Need help? Reply to this email.` : null,
     ``,
     `— CarRentDesk`,
-  ];
+  ].filter((line): line is string => line !== null);
   return {
-    subject: `Booking cancelled — ${notice.carPublic}`,
+    subject: notice.supplierFailed ? `Booking not confirmed — ${notice.carPublic}` : `Booking cancelled — ${notice.carPublic}`,
+    text: lines.join("\n"),
+  };
+}
+
+/** Internal alert when a connected supplier refused a paid booking. Goes to CarRentDesk only. */
+export function supplierFailedCopy(notice: BookingNotice): NoticeLetter {
+  const lines = [
+    `${notice.companyName}'s booking system refused a paid booking. The customer was refunded and told.`,
+    ``,
+    `Car: ${notice.carOffice}`,
+    `Customer: ${notice.customerName}`,
+    `Phone: ${notice.customerPhone}`,
+    notice.customerEmail ? `Email: ${notice.customerEmail}` : null,
+    ``,
+    ...tripLines(notice, true),
+    ``,
+    `Supplier error: ${notice.supplierError ?? "unknown"}`,
+    ``,
+    `— CarRentDesk`,
+  ].filter((line): line is string => line !== null);
+  return {
+    subject: `Supplier refused booking — ${notice.companyName} — ${notice.pickup}`,
     text: lines.join("\n"),
   };
 }
@@ -140,10 +176,15 @@ export function rentalCancelledCopy(notice: BookingNotice): NoticeLetter {
     `Phone: ${notice.customerPhone}`,
     ``,
     ...tripLines(notice, false),
+    notice.supplierNumber
+      ? notice.supplierCancelled
+        ? `Booking number in your system: ${notice.supplierNumber} (cancelled there too).`
+        : `Booking number in your system: ${notice.supplierNumber}. Please cancel it there as well.`
+      : null,
     ``,
-    `Open the booking:`,
+    notice.officeUrl ? `Open the booking:` : null,
     notice.officeUrl,
-    ``,
+    notice.officeUrl ? `` : null,
     `— CarRentDesk`,
   ].filter((line): line is string => line !== null);
   return {

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { BookingSearchError, getPublicCar } from "@/lib/booking/search";
 import {
+  offeredSeatKinds,
   quoteOffer,
   selectionQuery,
   type InsuranceCode,
@@ -67,6 +68,7 @@ function readSelection(raw: unknown): OfferSelection {
     gps: readBool(body.gps),
     airportDelivery: readBool(body.airportDelivery),
     crossBorder: readBool(body.crossBorder),
+    winterChains: readBool(body.winterChains),
     driverAge: null,
     pickupTime,
     returnTime,
@@ -136,7 +138,13 @@ export async function POST(request: Request) {
     const selection = readSelection(body.selection);
     selection.driverAge = age;
 
-    const detail = await getPublicCar({ vehicleId, start, end });
+    const detail = await getPublicCar({
+      vehicleId,
+      start,
+      end,
+      pickupPlaceId: selection.pickupPlaceId,
+      returnPlaceId: selection.returnPlaceId,
+    });
     if (detail.minNoticeHours != null) {
       throw new CheckoutError(`This car must be booked at least ${detail.minNoticeHours} hours before pickup. Pick a later pickup time.`, 400);
     }
@@ -176,6 +184,13 @@ export async function POST(request: Request) {
     const seats = selection.childSeatInfant || selection.childSeatToddler || selection.childSeatChild;
     const line = (id: string) => quote.lines.some((row) => row.id === id);
     requirePriced(seats, line("child-seat"), "Child seats are not offered for this car.");
+    const seatKinds = offer ? offeredSeatKinds(offer) : [];
+    const seatKindOk =
+      (!selection.childSeatInfant || seatKinds.includes("infant")) &&
+      (!selection.childSeatToddler || seatKinds.includes("toddler")) &&
+      (!selection.childSeatChild || seatKinds.includes("child"));
+    requirePriced(seats, seatKindOk, "That child seat size is not offered for this car.");
+    requirePriced(selection.winterChains, line("winter-chains"), "Winter chains are not offered.");
     requirePriced(selection.additionalDriver, line("additional-driver"), "An additional driver is not offered.");
     requirePriced(selection.gps, line("gps"), "GPS is not offered.");
     requirePriced(selection.airportDelivery, line("airport-delivery"), "Airport delivery is not offered.");
@@ -253,6 +268,19 @@ export async function POST(request: Request) {
         customer_cancel_token: randomBytes(24).toString("base64url"),
         is_longterm: false,
         is_maintenance: false,
+        ...(detail.externalQuote
+          ? {
+              external_source: "renteon",
+              external_connector_id: detail.externalQuote.ConnectorId,
+              external_status: "pending",
+              external_quote: JSON.parse(JSON.stringify({
+                availability: detail.externalQuote,
+                selection,
+                driverAge: age,
+                quoteLines: quote.lines,
+              })),
+            }
+          : {}),
       })
       .select("id")
       .single();

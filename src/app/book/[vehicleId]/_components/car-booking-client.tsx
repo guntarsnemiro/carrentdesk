@@ -50,7 +50,7 @@ export function CarBookingClient({
   const searchHref = `/${citySlug}?${when}`;
 
   const bits = [
-    String(car.year),
+    car.year ? String(car.year) : null,
     car.seats ? `${car.seats} seats` : null,
     fuelLabel(car.fuel),
     categoryLabel(car.category),

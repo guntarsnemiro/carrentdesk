@@ -1,7 +1,7 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { isVehicleBlocked, type BlockingBooking } from "@/lib/booking/availability";
-import { quoteForDates, rentalDays } from "@/lib/booking/platform-fee";
+import { platformFee, quoteForDates, rentalDays, roundMoney } from "@/lib/booking/platform-fee";
 import { CITY_PLACE_ID, rateForDays, sortInsurance, type CappedPrice, type FuelPolicy, type InsuranceCode, type OfferPlace, type PlaceKind, type PriceKind, type PublicOffer, type VehicleRates } from "@/lib/booking/offer";
 import { PILOT_CITY_SLUG, PILOT_COMPANY_SLUG } from "@/lib/booking/pilot";
 import {
@@ -12,6 +12,8 @@ import {
 } from "@/lib/booking/live-mode";
 import { getCityBySlug } from "@/lib/cities";
 import type { AvailableCarsResult, PublicBookableCar } from "@/lib/booking/public-types";
+import { isRenteonCompany, quoteExternalCompany, renteonOffer, type ExternalCompany } from "@/lib/renteon/live";
+import type { RenteonAvailability } from "@/lib/renteon/types";
 
 export { PILOT_CITY_SLUG, PILOT_COMPANY_SLUG };
 export type { AvailableCarsResult, PublicBookableCar };
@@ -54,9 +56,15 @@ type VehicleRow = {
   always_available: boolean | null;
   status: string;
   is_representative: boolean | null;
+  external_category: string | null;
 };
 
-const VEHICLE_COLUMNS = "id, make, model, year, seats, fuel, category, photo_urls, daily_rate, rate_1_day, rate_2_3_day, rate_4_6_day, rate_weekly, rate_monthly, deposit_basic, deposit_partial, always_available, status, is_representative";
+const VEHICLE_COLUMNS = "id, make, model, year, seats, fuel, category, photo_urls, daily_rate, rate_1_day, rate_2_3_day, rate_4_6_day, rate_weekly, rate_monthly, deposit_basic, deposit_partial, always_available, status, is_representative, external_category";
+const COMPANY_COLUMNS = "id, name, slug, city, external_source, external_provider";
+/** Externally connected cars are gated by the supplier switch, not `bookable`. */
+const BOOKABLE_OR_EXTERNAL = "bookable.eq.true,external_category.not.is.null";
+
+type CompanyRow = ExternalCompany & { name: string; slug: string };
 
 function num(value: number | string | null | undefined): number | null {
   if (value == null || value === "") return null;
@@ -106,6 +114,53 @@ function isPublicCandidate(v: VehicleRow): boolean {
   return (ratesOf(v).rate1 ?? 0) > 0 && (v.photo_urls?.length ?? 0) > 0;
 }
 
+/** A car priced by the supplier's live quote instead of our rate ladder. */
+function externalCar(
+  v: VehicleRow,
+  company: { id: string; name: string; slug: string },
+  row: RenteonAvailability,
+  start: Date,
+  end: Date,
+): PublicBookableCar {
+  const days = rentalDays(start, end);
+  const total = roundMoney(row.Amount);
+  const car = toPublicCar(v, company, { days, rentalTotal: total, platformFee: platformFee(total) }, true);
+  return {
+    ...car,
+    year: null,
+    // Unrounded so the per-day quote multiplies back to the supplier's exact total.
+    dailyRate: total / days,
+    depositBasic: row.DepositAmount ?? car.depositBasic,
+    seats: v.seats ?? row.PassengerCapacity ?? null,
+  };
+}
+
+/** Live-quoted cars for externally connected companies; companies hidden for this visitor are skipped. */
+async function liveExternalCars(
+  vehicles: (VehicleRow & { company: CompanyRow })[],
+  start: Date,
+  end: Date,
+): Promise<PublicBookableCar[]> {
+  const byCompany = new Map<string, (VehicleRow & { company: CompanyRow })[]>();
+  for (const v of vehicles) {
+    const list = byCompany.get(v.company.id) ?? [];
+    list.push(v);
+    byCompany.set(v.company.id, list);
+  }
+  const groups = await Promise.all(
+    [...byCompany.values()].map(async (list) => {
+      const company = list[0].company;
+      const quotes = await quoteExternalCompany({ company, start, end });
+      if (!quotes) return [];
+      return list.flatMap((v) => {
+        const row = v.external_category ? quotes.get(v.external_category) : undefined;
+        return row ? [externalCar(v, company, row, start, end)] : [];
+      });
+    }),
+  );
+  return groups.flat();
+}
+
 function clock(value: string | null): string | null {
   if (!value) return null;
   return value.slice(0, 5);
@@ -144,11 +199,35 @@ export async function findAvailableCars(opts: {
 
   const { data: company, error: companyError } = await db
     .from("companies")
-    .select("id, name, slug, city, listed_at, is_representative")
+    .select(`${COMPANY_COLUMNS}, listed_at, is_representative`)
     .eq("slug", opts.slug)
     .maybeSingle();
   if (companyError) throw companyError;
   if (!company?.listed_at) throw new BookingSearchError("Company not found.", 404);
+
+  if (isRenteonCompany(company)) {
+    const { data: vehicles, error: vehicleError } = await db
+      .from("vehicles")
+      .select(VEHICLE_COLUMNS)
+      .eq("company_id", company.id)
+      .not("external_category", "is", null)
+      .neq("status", "retired");
+    if (vehicleError) throw vehicleError;
+    const external = ((vehicles ?? []) as VehicleRow[])
+      .filter(isPublicCandidate)
+      .map((v) => ({ ...v, company: company as CompanyRow }));
+    const cars = await liveExternalCars(external, start, end);
+    cars.sort((a, b) => a.rentalTotal - b.rentalTotal || a.make.localeCompare(b.make));
+    return {
+      companyId: company.id,
+      companyName: company.name,
+      slug: company.slug,
+      start: start.toISOString(),
+      end: end.toISOString(),
+      days: quoteForDates(1, start, end).days,
+      cars,
+    };
+  }
 
   // A representative company's cars disappear when the live-booking kill
   // switch is not ON for its city.
@@ -164,6 +243,7 @@ export async function findAvailableCars(opts: {
     .select(VEHICLE_COLUMNS)
     .eq("company_id", company.id)
     .eq("bookable", true)
+    .is("external_category", null)
     .neq("status", "retired");
   if (vehicleError) throw vehicleError;
 
@@ -252,15 +332,15 @@ export async function findAvailableCarsForCity(opts: {
   // Avoids the old N+1 path (3 queries × every listed company).
   type CityVehicleRow = VehicleRow & {
     company_id: string;
-    companies: { id: string; name: string; slug: string } | null;
+    companies: CompanyRow | null;
   };
   const settings = await getLiveBookingSettings();
   const repVisible = representativeVisible(settings, city.slug);
 
   let vehicleQuery = db
     .from("vehicles")
-    .select(`${VEHICLE_COLUMNS}, company_id, companies!inner(id, name, slug)`)
-    .eq("bookable", true)
+    .select(`${VEHICLE_COLUMNS}, company_id, companies!inner(${COMPANY_COLUMNS})`)
+    .or(BOOKABLE_OR_EXTERNAL)
     .neq("status", "retired")
     .eq("companies.city", city.slug)
     .not("companies.listed_at", "is", null);
@@ -268,10 +348,17 @@ export async function findAvailableCarsForCity(opts: {
   const { data: vehicles, error: vehicleError } = await vehicleQuery;
   if (vehicleError) throw vehicleError;
 
-  const candidates = ((vehicles ?? []) as CityVehicleRow[]).filter(
+  const rows = ((vehicles ?? []) as CityVehicleRow[]).filter(
     (v) => v.companies != null && isPublicCandidate(v),
   );
-  if (candidates.length === 0) return empty;
+  const isExternal = (v: CityVehicleRow) => v.external_category != null && isRenteonCompany(v.companies!);
+  const external = rows.filter(isExternal).map((v) => ({ ...v, company: v.companies! }));
+  const externalCars = external.length ? liveExternalCars(external, start, end) : Promise.resolve([]);
+  const candidates = rows.filter((v) => !v.external_category);
+  if (candidates.length === 0) {
+    const cars = (await externalCars).sort((a, b) => a.rentalTotal - b.rentalTotal || a.make.localeCompare(b.make));
+    return { ...empty, cars };
+  }
 
   const ids = candidates.map((v) => v.id);
   const { data: bookings, error: bookingError } = await db
@@ -297,6 +384,7 @@ export async function findAvailableCarsForCity(opts: {
     if (rate == null) continue;
     cars.push(toPublicCar(v, company, quoteForDates(rate, start, end), true));
   }
+  cars.push(...(await externalCars));
 
   cars.sort((a, b) => a.rentalTotal - b.rentalTotal || a.make.localeCompare(b.make));
 
@@ -319,6 +407,8 @@ export type PublicCarDetail = {
   days: number;
   /** Set when this car can't be booked because the pickup is too soon. */
   minNoticeHours: number | null;
+  /** Live supplier quote for externally connected cars. Server-only: don't pass to client components. */
+  externalQuote: RenteonAvailability | null;
 };
 
 /** One public car for the booking page. 404 unless the company is listed and the car is ready. */
@@ -327,6 +417,8 @@ export async function getPublicCar(opts: {
   start: string;
   end: string;
   now?: Date;
+  pickupPlaceId?: string | null;
+  returnPlaceId?: string | null;
 }): Promise<PublicCarDetail> {
   const start = parseInstant(opts.start, "pickup");
   const end = parseInstant(opts.end, "return");
@@ -343,18 +435,46 @@ export async function getPublicCar(opts: {
     .eq("id", opts.vehicleId)
     .maybeSingle();
   if (vehicleError) throw vehicleError;
-  if (!vehicle || !vehicle.bookable || vehicle.status === "retired" || !isPublicCandidate(vehicle as VehicleRow)) {
+  const external = Boolean((vehicle as VehicleRow | null)?.external_category);
+  if (!vehicle || (!vehicle.bookable && !external) || vehicle.status === "retired" || !isPublicCandidate(vehicle as VehicleRow)) {
     throw new BookingSearchError("Car not found.", 404);
   }
 
   const { data: company, error: companyError } = await db
     .from("companies")
-    .select("id, name, slug, city, listed_at")
+    .select(`${COMPANY_COLUMNS}, listed_at`)
     .eq("id", vehicle.company_id)
     .maybeSingle();
   if (companyError) throw companyError;
   if (!company?.listed_at) {
     throw new BookingSearchError("Car not found.", 404);
+  }
+
+  if (external) {
+    if (!isRenteonCompany(company)) throw new BookingSearchError("Car not found.", 404);
+    const quotes = await quoteExternalCompany({
+      company,
+      start,
+      end,
+      pickupPlaceId: opts.pickupPlaceId,
+      returnPlaceId: opts.returnPlaceId,
+    });
+    if (!quotes) throw new BookingSearchError("Car not found.", 404);
+    const row = quotes.get((vehicle as VehicleRow).external_category!) ?? null;
+    const baseOffer = await loadPublicOffer(db, company.id);
+    const car = row
+      ? externalCar(vehicle as VehicleRow, company, row, start, end)
+      : toPublicCar(vehicle as VehicleRow, company, quoteForDates(num(vehicle.daily_rate) ?? 0, start, end), false);
+    return {
+      car,
+      offer: row ? renteonOffer(baseOffer, row) : baseOffer,
+      city: company.city,
+      start: start.toISOString(),
+      end: end.toISOString(),
+      days: car.days,
+      minNoticeHours: null,
+      externalQuote: row,
+    };
   }
 
   if ((vehicle as VehicleRow).is_representative) {
@@ -390,6 +510,7 @@ export async function getPublicCar(opts: {
     end: end.toISOString(),
     days: quote.days,
     minNoticeHours: tooSoon ? REPRESENTATIVE_MIN_NOTICE_HOURS : null,
+    externalQuote: null,
   };
 }
 

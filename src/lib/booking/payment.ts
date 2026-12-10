@@ -3,6 +3,7 @@ import { createServiceRoleClient } from "@/lib/supabase/server";
 import { roundMoney } from "@/lib/booking/platform-fee";
 import { notifyBookingConfirmed } from "@/lib/booking/notices";
 import { getStripe } from "@/lib/stripe";
+import { placeRenteonBooking } from "@/lib/renteon/booking";
 
 export type PaidSession = {
   id: string;
@@ -43,7 +44,9 @@ export async function applyPaidSession(session: PaidSession): Promise<PaymentApp
   if (session.currency !== "eur" || paid == null || paid !== expected) return "mismatch";
 
   if (booking.status === "confirmed" || booking.status === "active" || booking.status === "returned") {
-    if (booking.status === "confirmed") await notifyBookingConfirmed(booking.id);
+    if (booking.status === "confirmed" && (await placeWithSupplier(booking.id))) {
+      await notifyBookingConfirmed(booking.id);
+    }
     return "already";
   }
   if (booking.status !== "pending_payment") return "mismatch";
@@ -62,12 +65,27 @@ export async function applyPaidSession(session: PaidSession): Promise<PaymentApp
     .eq("status", "pending_payment")
     .select("id");
   if (updateError) throw updateError;
-  if (updated && updated.length > 0) {
-    await notifyBookingConfirmed(bookingId);
-    return "confirmed";
-  }
-  await notifyBookingConfirmed(bookingId);
-  return "already";
+  const supplierOk = await placeWithSupplier(bookingId);
+  if (supplierOk) await notifyBookingConfirmed(bookingId);
+  return updated && updated.length > 0 ? "confirmed" : "already";
+}
+
+/** Retry for a paid booking whose supplier placement never finished. */
+export async function settleSupplierBooking(bookingId: string): Promise<void> {
+  if (await placeWithSupplier(bookingId)) await notifyBookingConfirmed(bookingId);
+}
+
+/**
+ * For cars from a connected supplier, place the paid booking in their system.
+ * If they refuse it, the booking is cancelled and the fee refunded.
+ * Returns false when the confirmation email must not go out.
+ */
+async function placeWithSupplier(bookingId: string): Promise<boolean> {
+  const result = await placeRenteonBooking(bookingId);
+  if (result !== "failed") return true;
+  const { cancelOnlineBooking } = await import("@/lib/booking/cancel-online");
+  await cancelOnlineBooking(bookingId, "unavailable");
+  return false;
 }
 
 export class FeeRefundError extends Error {

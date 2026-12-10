@@ -50,6 +50,9 @@ export type CappedPrice = {
   max: number | null;
 };
 
+export type ChildSeatKind = "infant" | "toddler" | "child";
+export const CHILD_SEAT_KINDS: ChildSeatKind[] = ["infant", "toddler", "child"];
+
 export type PublicOffer = {
   depositPayCash: boolean;
   depositPayCard: boolean;
@@ -70,14 +73,23 @@ export type PublicOffer = {
   crossBorder: CappedPrice;
   crossBorderCountries: string[];
   childSeat: CappedPrice;
+  /** Seat sizes the rental has. Absent means all three. */
+  childSeatKinds?: ChildSeatKind[];
   additionalDriver: CappedPrice;
   gps: CappedPrice;
+  winterChains?: CappedPrice;
   airportDelivery: CappedPrice;
+  /** Daily surcharge for drivers up to maxAge (inclusive). */
+  youngDriver?: { maxAge: number; perDay: number } | null;
   cityDeliveryEnabled: boolean;
   cityDeliveryPrice: number | null;
   insurance: InsuranceOption[];
   places: OfferPlace[];
 };
+
+export function offeredSeatKinds(offer: PublicOffer): ChildSeatKind[] {
+  return offer.childSeatKinds ?? CHILD_SEAT_KINDS;
+}
 
 export function cappedAmount(price: CappedPrice, days: number, count = 1): number | null {
   if (price.perDay == null && price.max == null) return null;
@@ -100,6 +112,7 @@ export type OfferSelection = {
   childSeatChild: boolean;
   additionalDriver: boolean;
   gps: boolean;
+  winterChains: boolean;
   airportDelivery: boolean;
   crossBorder: boolean;
   driverAge: number | null;
@@ -194,6 +207,7 @@ export function emptySelection(offer: PublicOffer | null, pickupTime: string, re
     childSeatChild: false,
     additionalDriver: false,
     gps: false,
+    winterChains: false,
     airportDelivery: false,
     crossBorder: false,
     driverAge: null,
@@ -224,7 +238,7 @@ export function quoteOffer(
 
     const seatCount = [selection.childSeatInfant, selection.childSeatToddler, selection.childSeatChild].filter(Boolean).length;
     const seatAmount = seatCount > 0 ? cappedAmount(offer.childSeat, days, seatCount) : null;
-    if (seatAmount != null && seatAmount > 0) {
+    if (seatAmount != null && seatAmount >= 0) {
       lines.push({
         id: "child-seat",
         label: seatCount === 1 ? "Child seat" : `Child seats × ${seatCount}`,
@@ -233,13 +247,23 @@ export function quoteOffer(
     }
 
     const driverAmount = selection.additionalDriver ? cappedAmount(offer.additionalDriver, days) : null;
-    if (driverAmount != null && driverAmount > 0) {
+    if (driverAmount != null && driverAmount >= 0) {
       lines.push({ id: "additional-driver", label: "Additional driver", amount: driverAmount });
     }
 
     const gpsAmount = selection.gps ? cappedAmount(offer.gps, days) : null;
-    if (gpsAmount != null && gpsAmount > 0) {
+    if (gpsAmount != null && gpsAmount >= 0) {
       lines.push({ id: "gps", label: "GPS", amount: gpsAmount });
+    }
+
+    const chainsAmount = selection.winterChains && offer.winterChains ? cappedAmount(offer.winterChains, days) : null;
+    if (chainsAmount != null && chainsAmount >= 0) {
+      lines.push({ id: "winter-chains", label: "Winter chains", amount: chainsAmount });
+    }
+
+    const young = offer.youngDriver;
+    if (young && young.perDay > 0 && selection.driverAge != null && selection.driverAge <= young.maxAge) {
+      lines.push({ id: "young-driver", label: `Young driver (under ${young.maxAge + 1})`, amount: rentalTotal(young.perDay, days) });
     }
 
     const airportAmount = selection.airportDelivery ? cappedAmount(offer.airportDelivery, days) : null;
@@ -326,6 +350,7 @@ export function selectionQuery(selection: OfferSelection): string {
   const extras = [
     selection.additionalDriver ? "additional_driver" : "",
     selection.gps ? "gps" : "",
+    selection.winterChains ? "winter_chains" : "",
     selection.airportDelivery ? "airport_delivery" : "",
   ].filter(Boolean);
   if (extras.length) params.set("extras", extras.join(","));
@@ -358,13 +383,15 @@ export function selectionFromParams(
   if (params.returnPlace && offer?.places.some((p) => p.id === params.returnPlace && p.returnAllowed)) {
     selection.returnPlaceId = params.returnPlace;
   }
-  const seats = new Set((params.seats ?? "").split(",").filter(Boolean));
+  const kinds = new Set(offer ? offeredSeatKinds(offer) : CHILD_SEAT_KINDS);
+  const seats = new Set((params.seats ?? "").split(",").filter((s) => kinds.has(s as ChildSeatKind)));
   selection.childSeatInfant = seats.has("infant");
   selection.childSeatToddler = seats.has("toddler");
   selection.childSeatChild = seats.has("child");
   const extras = new Set((params.extras ?? "").split(",").filter(Boolean));
   selection.additionalDriver = extras.has("additional_driver");
   selection.gps = extras.has("gps");
+  selection.winterChains = extras.has("winter_chains") && Boolean(offer?.winterChains);
   selection.airportDelivery = extras.has("airport_delivery");
   selection.crossBorder = params.crossBorder === "1" && Boolean(offer?.crossBorderAllowed);
   return selection;

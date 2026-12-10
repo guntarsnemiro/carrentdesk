@@ -7,6 +7,7 @@ import { formatEur } from "@/lib/booking/money";
 import { formatDateTimeLabel } from "@/lib/booking/dates";
 import {
   hasCappedPrice,
+  offeredSeatKinds,
   quoteOffer,
   selectionQuery,
   type CappedPrice,
@@ -240,10 +241,12 @@ export function OptionsClient({
     ? offer.places.filter((p) => p.id === selection.pickupPlaceId && p.returnAllowed)
     : offer.places.filter((p) => p.returnAllowed);
 
+  const seatKinds = offeredSeatKinds(offer);
   const hasExtras = [
-    hasCappedPrice(offer.childSeat),
+    hasCappedPrice(offer.childSeat) && seatKinds.length > 0,
     hasCappedPrice(offer.additionalDriver),
     hasCappedPrice(offer.gps),
+    Boolean(offer.winterChains && hasCappedPrice(offer.winterChains)),
     hasCappedPrice(offer.airportDelivery),
     offer.crossBorderAllowed && hasCappedPrice(offer.crossBorder),
   ].some(Boolean);
@@ -329,9 +332,15 @@ export function OptionsClient({
               <div className="mt-4 space-y-2">
                 {hasCappedPrice(offer.childSeat) && (
                   <>
-                    <ExtraRow label="Infant seat (0–1)" hint={priceHint(offer.childSeat)} checked={selection.childSeatInfant} onChange={(v) => patch({ childSeatInfant: v })} />
-                    <ExtraRow label="Toddler seat (1–6)" hint={priceHint(offer.childSeat)} checked={selection.childSeatToddler} onChange={(v) => patch({ childSeatToddler: v })} />
-                    <ExtraRow label="Child seat (6–12)" hint={priceHint(offer.childSeat)} checked={selection.childSeatChild} onChange={(v) => patch({ childSeatChild: v })} />
+                    {seatKinds.includes("infant") && (
+                      <ExtraRow label="Infant seat (0–1)" hint={priceHint(offer.childSeat)} checked={selection.childSeatInfant} onChange={(v) => patch({ childSeatInfant: v })} />
+                    )}
+                    {seatKinds.includes("toddler") && (
+                      <ExtraRow label="Toddler seat (1–6)" hint={priceHint(offer.childSeat)} checked={selection.childSeatToddler} onChange={(v) => patch({ childSeatToddler: v })} />
+                    )}
+                    {seatKinds.includes("child") && (
+                      <ExtraRow label="Child seat (6–12)" hint={priceHint(offer.childSeat)} checked={selection.childSeatChild} onChange={(v) => patch({ childSeatChild: v })} />
+                    )}
                   </>
                 )}
                 {hasCappedPrice(offer.additionalDriver) && (
@@ -339,6 +348,9 @@ export function OptionsClient({
                 )}
                 {hasCappedPrice(offer.gps) && (
                   <ExtraRow label="GPS" hint={priceHint(offer.gps)} checked={selection.gps} onChange={(v) => patch({ gps: v })} />
+                )}
+                {offer.winterChains && hasCappedPrice(offer.winterChains) && (
+                  <ExtraRow label="Winter chains" hint={priceHint(offer.winterChains)} checked={selection.winterChains} onChange={(v) => patch({ winterChains: v })} />
                 )}
                 {hasCappedPrice(offer.airportDelivery) && (
                   <ExtraRow label="Airport delivery" hint={priceHint(offer.airportDelivery)} checked={selection.airportDelivery} onChange={(v) => patch({ airportDelivery: v })} />

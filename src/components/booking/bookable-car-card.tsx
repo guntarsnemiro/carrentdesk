@@ -54,7 +54,7 @@ export function BookableCarCard({
   const photo = car.photoUrls[0];
   const href = `/book/${car.id}?start=${encodeURIComponent(startIso)}&end=${encodeURIComponent(endIso)}&pickup=${pickupYmd}&return=${returnYmd}&pickupTime=${encodeURIComponent(pickupTime)}&returnTime=${encodeURIComponent(returnTime)}`;
   const bits = [
-    String(car.year),
+    car.year ? String(car.year) : null,
     car.seats ? `${car.seats} seats` : null,
     fuelLabel(car.fuel),
   ].filter(Boolean);

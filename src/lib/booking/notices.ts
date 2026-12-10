@@ -7,6 +7,7 @@ import {
   customerConfirmedCopy,
   rentalCancelledCopy,
   rentalConfirmedCopy,
+  supplierFailedCopy,
   type BookingNotice,
 } from "@/lib/booking/notice-copy";
 import { sendBookingNotice } from "@/lib/email";
@@ -18,6 +19,8 @@ type LoadedNotice = {
   notice: BookingNotice;
   companyId: string;
   companyEmail: string | null;
+  /** Booking with a connected supplier: CarRentDesk gets a copy of the rental's email. */
+  external: boolean;
 };
 
 function siteOrigin(): string {
@@ -54,7 +57,7 @@ async function loadNotice(bookingId: string): Promise<LoadedNotice | null> {
   const db = createServiceRoleClient();
   const { data: booking, error } = await db
     .from("bookings")
-    .select("id, company_id, vehicle_id, customer_id, start_at, end_at, pickup_location, return_location, flight_number, customer_request, rental_total, deposit_amount, platform_fee, cancel_reason, customer_cancel_token")
+    .select("id, company_id, vehicle_id, customer_id, start_at, end_at, pickup_location, return_location, flight_number, customer_request, rental_total, deposit_amount, platform_fee, cancel_reason, customer_cancel_token, external_source, external_number, external_status, external_error")
     .eq("id", bookingId)
     .eq("source", "online")
     .maybeSingle();
@@ -80,9 +83,11 @@ async function loadNotice(bookingId: string): Promise<LoadedNotice | null> {
   }
 
   const origin = siteOrigin();
+  const external = Boolean(booking.external_source);
   return {
     companyId: booking.company_id,
     companyEmail: company.email,
+    external,
     notice: {
       customerName: customer.full_name,
       customerEmail: customer.email,
@@ -102,8 +107,12 @@ async function loadNotice(bookingId: string): Promise<LoadedNotice | null> {
       deposit: booking.deposit_amount == null ? null : Number(booking.deposit_amount),
       fee: Number(booking.platform_fee ?? 0),
       cancelUrl: `${origin}/book/cancel/${token}`,
-      officeUrl: `${origin}/app/rentals/${booking.company_id}/${booking.id}`,
+      officeUrl: external ? null : `${origin}/app/rentals/${booking.company_id}/${booking.id}`,
       customerCancelled: booking.cancel_reason === "customer",
+      supplierNumber: booking.external_number,
+      supplierFailed: booking.external_status === "failed",
+      supplierError: booking.external_error,
+      supplierCancelled: booking.external_status === "cancelled",
     },
   };
 }
@@ -113,12 +122,15 @@ async function sendPair(
   customerLetter: { subject: string; text: string },
   rentalLetter: { subject: string; text: string },
 ): Promise<boolean> {
-  const rentalTo = await rentalRecipients(loaded.companyId, loaded.companyEmail);
+  const rentalTo = loaded.notice.supplierFailed
+    ? [OWNER_EMAIL]
+    : await rentalRecipients(loaded.companyId, loaded.companyEmail);
+  if (loaded.external && !rentalTo.includes(OWNER_EMAIL)) rentalTo.push(OWNER_EMAIL);
   let customerOk = true;
   if (loaded.notice.customerEmail) {
     customerOk = await sendBookingNotice({
       to: [loaded.notice.customerEmail],
-      replyTo: loaded.companyEmail,
+      replyTo: loaded.notice.supplierFailed ? OWNER_EMAIL : loaded.companyEmail,
       subject: customerLetter.subject,
       text: customerLetter.text,
     });
@@ -144,6 +156,7 @@ export async function notifyBookingConfirmed(bookingId: string): Promise<void> {
       .eq("status", "confirmed")
       .not("fee_paid_at", "is", null)
       .is("confirmation_sent_at", null)
+      .or("external_status.is.null,external_status.eq.confirmed")
       .select("id");
     if (error) throw error;
     if (!claimed?.length) return;
@@ -179,7 +192,11 @@ export async function notifyBookingCancelled(bookingId: string): Promise<void> {
 
     const loaded = await loadNotice(bookingId);
     const sent = loaded
-      ? await sendPair(loaded, customerCancelledCopy(loaded.notice), rentalCancelledCopy(loaded.notice))
+      ? await sendPair(
+          loaded,
+          customerCancelledCopy(loaded.notice),
+          loaded.notice.supplierFailed ? supplierFailedCopy(loaded.notice) : rentalCancelledCopy(loaded.notice),
+        )
       : false;
     if (!sent) {
       await db.from("bookings").update({ cancel_notice_sent_at: null }).eq("id", bookingId);

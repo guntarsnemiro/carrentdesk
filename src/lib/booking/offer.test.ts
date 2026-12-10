@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { cappedAmount, isOutsideHours, quoteOffer, rateForDays, type PublicOffer } from "./offer";
+import { cappedAmount, isOutsideHours, offeredSeatKinds, quoteOffer, rateForDays, type PublicOffer } from "./offer";
 
 // ── Legacy 5-rate per-day tier system (rate23/rate46 set) ───────────────────
 const tieredRates = { rate1: 40, rate23: 32, rate46: 28, rateWeekly: 24, rateMonthly: 18 };
@@ -140,6 +140,7 @@ describe("quoteOffer", () => {
       gps: false,
       airportDelivery: false,
       crossBorder: false,
+      winterChains: false,
       driverAge: 30,
       pickupTime: "10:00",
       returnTime: "10:00",
@@ -160,6 +161,7 @@ describe("quoteOffer", () => {
       gps: false,
       airportDelivery: false,
       crossBorder: true,
+      winterChains: false,
       driverAge: 23,
       pickupTime: "07:00",
       returnTime: "12:00",
@@ -208,6 +210,7 @@ describe("quoteOffer", () => {
       gps: false,
       airportDelivery: false,
       crossBorder: false,
+      winterChains: false,
       driverAge: 30,
       pickupTime: "07:00",
       returnTime: "12:00",
@@ -226,11 +229,45 @@ describe("quoteOffer", () => {
       gps: false,
       airportDelivery: false,
       crossBorder: false,
+      winterChains: false,
       driverAge: 30,
       pickupTime: "10:00",
       returnTime: "10:00",
     });
     assert.equal(mixed.rentalTotal, 40 + 20 + 30);
+  });
+
+  it("adds winter chains and the young-driver fee only when offered and the driver is young", () => {
+    const supplier: PublicOffer = {
+      ...offer,
+      winterChains: { perDay: 5, max: null },
+      youngDriver: { maxAge: 20, perDay: 10 },
+      childSeatKinds: ["infant"],
+    };
+    const base = {
+      insuranceCode: "none" as const,
+      pickupPlaceId: "office",
+      returnPlaceId: "office",
+      childSeatInfant: false,
+      childSeatToddler: false,
+      childSeatChild: false,
+      additionalDriver: false,
+      gps: false,
+      airportDelivery: false,
+      crossBorder: false,
+      winterChains: true,
+      pickupTime: "10:00",
+      returnTime: "10:00",
+    };
+    const young = quoteOffer(40, 3, supplier, { ...base, driverAge: 19 });
+    assert.equal(young.rentalTotal, 120 + 15 + 30);
+    const adult = quoteOffer(40, 3, supplier, { ...base, driverAge: 21 });
+    assert.equal(adult.rentalTotal, 120 + 15);
+    const noChains = quoteOffer(40, 3, offer, { ...base, driverAge: 19 });
+    assert.equal(noChains.lines.some((line) => line.id === "winter-chains"), false);
+    assert.equal(noChains.lines.some((line) => line.id === "young-driver"), false);
+    assert.deepEqual(offeredSeatKinds(supplier), ["infant"]);
+    assert.deepEqual(offeredSeatKinds(offer), ["infant", "toddler", "child"]);
   });
 });
 

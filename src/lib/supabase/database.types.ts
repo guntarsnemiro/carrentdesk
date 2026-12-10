@@ -33,6 +33,13 @@ export type Database = {
           deposit_returned_at: string | null
           driver_licence: string | null
           end_at: string
+          external_connector_id: number | null
+          external_error: string | null
+          external_number: string | null
+          external_quote: Json | null
+          external_source: string | null
+          external_status: string | null
+          external_synced_at: string | null
           fee_paid_at: string | null
           fee_refunded_at: string | null
           flight_number: string | null
@@ -78,6 +85,13 @@ export type Database = {
           deposit_returned_at?: string | null
           driver_licence?: string | null
           end_at: string
+          external_connector_id?: number | null
+          external_error?: string | null
+          external_number?: string | null
+          external_quote?: Json | null
+          external_source?: string | null
+          external_status?: string | null
+          external_synced_at?: string | null
           fee_paid_at?: string | null
           fee_refunded_at?: string | null
           flight_number?: string | null
@@ -122,6 +136,13 @@ export type Database = {
           deposit_returned_at?: string | null
           driver_licence?: string | null
           end_at?: string
+          external_connector_id?: number | null
+          external_error?: string | null
+          external_number?: string | null
+          external_quote?: Json | null
+          external_source?: string | null
+          external_status?: string | null
+          external_synced_at?: string | null
           fee_paid_at?: string | null
           fee_refunded_at?: string | null
           flight_number?: string | null
@@ -277,6 +298,8 @@ export type Database = {
           default_depreciation_rate: number | null
           description: string | null
           email: string | null
+          external_provider: string | null
+          external_source: string | null
           fleet_size: number | null
           founded_year: number | null
           google_rating: number | null
@@ -328,6 +351,8 @@ export type Database = {
           default_depreciation_rate?: number | null
           description?: string | null
           email?: string | null
+          external_provider?: string | null
+          external_source?: string | null
           fleet_size?: number | null
           founded_year?: number | null
           google_rating?: number | null
@@ -378,6 +403,8 @@ export type Database = {
           default_depreciation_rate?: number | null
           description?: string | null
           email?: string | null
+          external_provider?: string | null
+          external_source?: string | null
           fleet_size?: number | null
           founded_year?: number | null
           google_rating?: number | null
@@ -1414,6 +1441,7 @@ export type Database = {
           company_id: string
           created_at: string
           delivery_fee: number | null
+          external_code: string | null
           iata_code: string | null
           id: string
           is_primary: boolean
@@ -1433,6 +1461,7 @@ export type Database = {
           company_id: string
           created_at?: string
           delivery_fee?: number | null
+          external_code?: string | null
           iata_code?: string | null
           id?: string
           is_primary?: boolean
@@ -1451,6 +1480,7 @@ export type Database = {
           company_id?: string
           created_at?: string
           delivery_fee?: number | null
+          external_code?: string | null
           iata_code?: string | null
           id?: string
           is_primary?: boolean
@@ -1713,6 +1743,7 @@ export type Database = {
           depreciation_rate: number | null
           disposal_price: number | null
           disposed_at: string | null
+          external_category: string | null
           fuel: Database["public"]["Enums"]["vehicle_fuel"] | null
           gov_inspection_date: string | null
           gov_inspection_next: string | null
@@ -1758,6 +1789,7 @@ export type Database = {
           depreciation_rate?: number | null
           disposal_price?: number | null
           disposed_at?: string | null
+          external_category?: string | null
           fuel?: Database["public"]["Enums"]["vehicle_fuel"] | null
           gov_inspection_date?: string | null
           gov_inspection_next?: string | null
@@ -1802,6 +1834,7 @@ export type Database = {
           depreciation_rate?: number | null
           disposal_price?: number | null
           disposed_at?: string | null
+          external_category?: string | null
           fuel?: Database["public"]["Enums"]["vehicle_fuel"] | null
           gov_inspection_date?: string | null
           gov_inspection_next?: string | null

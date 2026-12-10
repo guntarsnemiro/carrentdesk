@@ -48,7 +48,13 @@ export default async function OptionsPage({ params, searchParams }: PageProps) {
 
   let detail;
   try {
-    detail = await getPublicCar({ vehicleId, start, end });
+    detail = await getPublicCar({
+      vehicleId,
+      start,
+      end,
+      pickupPlaceId: first(sp.pickupPlace) || null,
+      returnPlaceId: first(sp.returnPlace) || null,
+    });
   } catch (err) {
     if (err instanceof BookingSearchError && err.status === 404) notFound();
     throw err;

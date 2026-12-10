@@ -2,6 +2,7 @@ import "server-only";
 import { FeeRefundError, refundPaidConfirmationFee } from "@/lib/booking/payment";
 import { notifyBookingCancelled } from "@/lib/booking/notices";
 import { createServiceRoleClient } from "@/lib/supabase/server";
+import { cancelRenteonBooking } from "@/lib/renteon/booking";
 
 export type CancelReason = "unavailable" | "customer" | "operator";
 
@@ -49,6 +50,7 @@ export async function cancelOnlineBooking(bookingId: string, reason: CancelReaso
     if (updateError) throw updateError;
   }
 
+  await cancelRenteonBooking(booking.id, reason === "customer" ? "Cancelled by the customer" : "Cancelled via CarRentDesk");
   await notifyBookingCancelled(booking.id);
   return { refunded };
 }
