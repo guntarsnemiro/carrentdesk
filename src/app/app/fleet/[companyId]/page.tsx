@@ -3,6 +3,7 @@ import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { createAuthServerClient } from "@/lib/supabase/auth-server";
 import { createServiceRoleClient } from "@/lib/supabase/server";
+import { WebsiteImport } from "@/app/app/setup/_components/website-import";
 
 export const metadata: Metadata = { title: "Cars" };
 
@@ -119,6 +120,8 @@ export default async function FleetPage({
           + Add car
         </Link>
       </div>
+
+      <WebsiteImport companyId={companyId} defaultOpen={false} variant="fleet" />
 
       {/* Stats row */}
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">

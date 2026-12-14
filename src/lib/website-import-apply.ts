@@ -46,6 +46,7 @@ export const IMPORT_COMPANY_COLUMNS =
 
 export type ImportResult = {
   carsAdded: number;
+  carsUpdated: number;
   photosAdded: number;
   officeAdded: boolean;
   skipped: string[];
@@ -311,19 +312,66 @@ export async function applyWebsiteDraft(
 
   // Cars
   const { data: existingCars } = await db
-    .from("vehicles").select("make, model").eq("company_id", company.id).neq("status", "retired");
-  const have = new Set((existingCars ?? []).map((v) => `${v.make} ${v.model}`.toLowerCase()));
+    .from("vehicles")
+    .select("id, make, model, rate_1_day, rate_weekly, rate_monthly, deposit_basic, photo_urls")
+    .eq("company_id", company.id)
+    .neq("status", "retired");
+  const fleet = new Map<string, NonNullable<typeof existingCars>>();
+  for (const v of existingCars ?? []) {
+    const key = `${v.make} ${v.model}`.toLowerCase();
+    fleet.set(key, [...(fleet.get(key) ?? []), v]);
+  }
   const thisYear = new Date().getFullYear();
   let carsAdded = 0;
+  let carsUpdated = 0;
   let photosAdded = 0;
   let noYear = 0;
   const skipped: string[] = [];
 
   for (const car of draft.cars) {
     const label = `${car.make} ${car.model}`;
-    if (have.has(label.toLowerCase())) { skipped.push(`${label} (already in your fleet)`); continue; }
+    const key = label.toLowerCase();
+    const same = fleet.get(key) ?? [];
+    // Cars already entered by hand without a price get filled in; priced cars are left alone.
+    const unpriced = same.filter((v) => v.rate_1_day == null);
+    if (same.length > 0 && unpriced.length === 0) { skipped.push(`${label} (already in your fleet)`); continue; }
     if (car.dailyPrice == null || car.dailyPrice <= 0) { skipped.push(`${label} (no price on the website)`); continue; }
     if (car.currency && car.currency !== "EUR") { skipped.push(`${label} (price in ${car.currency}, not EUR)`); continue; }
+
+    if (unpriced.length > 0) {
+      const needPhotos = unpriced.some((v) => (v.photo_urls?.length ?? 0) === 0);
+      const photoUrls = needPhotos
+        ? (
+            await Promise.all(car.photoUrls.map((url) => storePhoto(db, company.id, unpriced[0].id, url)))
+          ).filter((u): u is string => u != null)
+        : [];
+      let updated = 0;
+      for (const v of unpriced) {
+        const { error } = await db.from("vehicles").update({
+          rate_1_day: car.dailyPrice,
+          daily_rate: car.dailyPrice,
+          rate_weekly: v.rate_weekly ?? car.weeklyPrice,
+          rate_monthly: v.rate_monthly ?? car.monthlyPrice,
+          deposit_basic: v.deposit_basic ?? car.deposit,
+          ...((v.photo_urls?.length ?? 0) === 0 ? { photo_urls: photoUrls } : {}),
+          bookable: true,
+          updated_at: new Date().toISOString(),
+        }).eq("id", v.id);
+        if (!error) {
+          updated += 1;
+          v.rate_1_day = car.dailyPrice;
+        }
+      }
+      if (updated === 0) { skipped.push(`${label} (could not be saved)`); continue; }
+      carsUpdated += updated;
+      photosAdded += photoUrls.length;
+      if (needPhotos && photoUrls.length === 0) warnings.push(`${label}: no photo found — add one in your fleet.`);
+      if (car.deposit == null && unpriced.some((v) => v.deposit_basic == null)) {
+        warnings.push(`${label}: no deposit on the website — add it in your fleet.`);
+      }
+      continue;
+    }
+
     const vehicleId = randomUUID();
     const photoUrls = (
       await Promise.all(car.photoUrls.map((url) => storePhoto(db, company.id, vehicleId, url)))
@@ -351,7 +399,10 @@ export async function applyWebsiteDraft(
       always_available: false,
     });
     if (error) { skipped.push(`${label} (could not be saved)`); continue; }
-    have.add(label.toLowerCase());
+    fleet.set(key, [{
+      id: vehicleId, make: car.make, model: car.model, rate_1_day: car.dailyPrice,
+      rate_weekly: car.weeklyPrice, rate_monthly: car.monthlyPrice, deposit_basic: car.deposit, photo_urls: photoUrls,
+    }]);
     carsAdded += 1;
     photosAdded += photoUrls.length;
     if (photoUrls.length === 0) warnings.push(`${label}: no photo found — add one in your fleet.`);
@@ -371,7 +422,7 @@ export async function applyWebsiteDraft(
     .update({ onboarding_step: advanceStep(company.onboarding_step, reached) })
     .eq("id", company.id);
 
-  return { carsAdded, photosAdded, officeAdded, skipped, warnings: [...new Set(warnings)] };
+  return { carsAdded, carsUpdated, photosAdded, officeAdded, skipped, warnings: [...new Set(warnings)] };
 }
 
 async function completedStep(db: Db, companyId: string): Promise<number> {

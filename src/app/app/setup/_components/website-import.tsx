@@ -5,6 +5,7 @@ import type { WebsiteDraft } from "@/lib/website-import";
 
 type ApplyResult = {
   carsAdded: number;
+  carsUpdated: number;
   photosAdded: number;
   officeAdded: boolean;
   skipped: string[];
@@ -41,9 +42,12 @@ export function WebsiteImport({
   companyId,
   defaultOpen,
   onBusyChange,
+  variant = "setup",
 }: {
   companyId: string;
   defaultOpen: boolean;
+  /** "fleet": a live rental adding or pricing cars from its website. */
+  variant?: "setup" | "fleet";
   /** True while an import is in progress or finished — the wizard form below is stale until reload. */
   onBusyChange?: (busy: boolean) => void;
 }) {
@@ -116,7 +120,11 @@ export function WebsiteImport({
         onClick={() => setOpen(true)}
         className="mb-6 flex w-full items-center justify-between rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-left text-sm font-medium text-brand-900 hover:bg-brand-100"
       >
-        <span>✨ Have a website? Fill everything from one link</span>
+        <span>
+          {variant === "fleet"
+            ? "✨ Import cars, prices and photos from your website"
+            : "✨ Have a website? Fill everything from one link"}
+        </span>
         <span aria-hidden>→</span>
       </button>
     );
@@ -126,10 +134,13 @@ export function WebsiteImport({
     <section className="mb-8 rounded-2xl border border-brand-200 bg-gradient-to-b from-brand-50 to-white p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-brand-950">✨ Set up from your website</h2>
+          <h2 className="text-base font-semibold text-brand-950">
+            {variant === "fleet" ? "✨ Import from your website" : "✨ Set up from your website"}
+          </h2>
           <p className="mt-1 text-sm text-neutral-600">
-            Paste your website link. We read it and fill in your company details, office, cars, prices,
-            deposits and photos. You review everything before it is saved.
+            {variant === "fleet"
+              ? "Paste your website link. We add the cars you don't have yet and fill in prices, deposits and photos for cars that have no price. Cars you have already priced are not changed. You review everything before it is saved."
+              : "Paste your website link. We read it and fill in your company details, office, cars, prices, deposits and photos. You review everything before it is saved."}
           </p>
         </div>
         {phase === "idle" && (
@@ -178,6 +189,7 @@ export function WebsiteImport({
           fullIns={fullIns}
           onFullIns={setFullIns}
           applying={phase === "applying"}
+          variant={variant}
           onApply={apply}
           onReset={() => { setDraft(null); setDeposit(""); setFullIns({ choice: "", price: "" }); go("idle"); }}
         />
@@ -186,9 +198,12 @@ export function WebsiteImport({
       {phase === "done" && result && (
         <div className="mt-4 space-y-3">
           <p className="rounded-lg bg-green-50 px-3 py-2 text-sm font-medium text-green-800">
-            Done — added {result.carsAdded} {result.carsAdded === 1 ? "car" : "cars"} with {result.photosAdded}{" "}
-            {result.photosAdded === 1 ? "photo" : "photos"}
-            {result.officeAdded ? ", your office" : ""} and your company details.
+            Done — added {result.carsAdded} {result.carsAdded === 1 ? "car" : "cars"}
+            {result.carsUpdated > 0
+              ? `, filled in ${result.carsUpdated} ${result.carsUpdated === 1 ? "car" : "cars"} you already had`
+              : ""}{" "}
+            with {result.photosAdded} {result.photosAdded === 1 ? "photo" : "photos"}
+            {variant === "fleet" ? "." : `${result.officeAdded ? ", your office" : ""} and your company details.`}
           </p>
           {result.warnings.length > 0 && (
             <div className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
@@ -206,7 +221,7 @@ export function WebsiteImport({
             onClick={() => window.location.reload()}
             className="rounded-lg bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-800"
           >
-            Continue setup →
+            {variant === "fleet" ? "See my cars →" : "Continue setup →"}
           </button>
         </div>
       )}
@@ -223,6 +238,7 @@ function Preview({
   fullIns,
   onFullIns,
   applying,
+  variant,
   onApply,
   onReset,
 }: {
@@ -234,6 +250,7 @@ function Preview({
   fullIns: FullInsAnswer;
   onFullIns: (v: FullInsAnswer) => void;
   applying: boolean;
+  variant: "setup" | "fleet";
   onApply: () => void;
   onReset: () => void;
 }) {
@@ -417,18 +434,22 @@ function Preview({
       )}
 
       <p className="text-xs text-neutral-500">
-        We only fill in what is still empty — nothing you have already entered is changed. You can edit
-        everything in the next steps.
+        We only fill in what is still empty — nothing you have already entered is changed.{" "}
+        {variant === "fleet" ? "You can edit every car afterwards." : "You can edit everything in the next steps."}
       </p>
 
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={onApply}
-          disabled={applying || !depositValid || !fullInsValid}
+          disabled={applying || !depositValid || !fullInsValid || (variant === "fleet" && count === 0)}
           className="rounded-lg bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
         >
-          {applying ? "Adding photos and cars…" : count > 0 ? `Add ${count} ${count === 1 ? "car" : "cars"} and my details` : "Add my details"}
+          {applying
+            ? "Adding photos and cars…"
+            : variant === "fleet"
+              ? `Import ${count} ${count === 1 ? "car" : "cars"}`
+              : count > 0 ? `Add ${count} ${count === 1 ? "car" : "cars"} and my details` : "Add my details"}
         </button>
         <button
           type="button"
