@@ -1,6 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { MONTHS, isoToTime, isoToYmd, parseYmd } from "@/lib/booking/dates";
+import { formatInstant } from "@/lib/booking/dates";
+import { timeZoneFor } from "@/lib/booking/time-zone";
 import { carTitle } from "@/lib/booking/public-types";
 import {
   customerCancelledCopy,
@@ -27,12 +28,21 @@ function siteOrigin(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL ?? "https://carrentdesk.com").replace(/\/$/, "");
 }
 
-function when(iso: string): string {
-  const ymd = isoToYmd(iso);
-  const time = isoToTime(iso);
-  const dt = parseYmd(ymd);
-  if (!dt) return `${ymd} ${time}`;
-  return `${dt.getDate()} ${MONTHS[dt.getMonth()]} ${dt.getFullYear()}, ${time}`;
+const INSURANCE_NAMES: Record<string, string> = { none: "Basic", partial: "Partial", full: "Full" };
+
+type StoredLine = { id?: unknown; label?: unknown; amount?: unknown };
+
+function readPriceLines(value: unknown): { id: string; label: string; amount: number }[] {
+  if (!Array.isArray(value)) return [];
+  return (value as StoredLine[])
+    .filter((row) => typeof row?.label === "string" && Number.isFinite(Number(row.amount)))
+    .map((row) => ({ id: String(row.id ?? ""), label: String(row.label), amount: Number(row.amount) }));
+}
+
+function storedDriverAge(column: number | null, externalQuote: unknown): number | null {
+  if (column != null) return column;
+  const age = Number((externalQuote as { driverAge?: unknown } | null)?.driverAge);
+  return Number.isInteger(age) ? age : null;
 }
 
 function keepEmail(value: string | null | undefined, into: Set<string>) {
@@ -57,7 +67,7 @@ async function loadNotice(bookingId: string): Promise<LoadedNotice | null> {
   const db = createServiceRoleClient();
   const { data: booking, error } = await db
     .from("bookings")
-    .select("id, company_id, vehicle_id, customer_id, start_at, end_at, pickup_location, return_location, flight_number, customer_request, rental_total, deposit_amount, platform_fee, cancel_reason, customer_cancel_token, external_source, external_number, external_status, external_error")
+    .select("id, company_id, vehicle_id, customer_id, start_at, end_at, pickup_location, return_location, flight_number, customer_request, rental_total, deposit_amount, platform_fee, cancel_reason, customer_cancel_token, external_source, external_number, external_status, external_error, insurance, driver_age, driver_licence, id_doc_type, id_doc_number, price_lines, external_quote")
     .eq("id", bookingId)
     .eq("source", "online")
     .maybeSingle();
@@ -65,7 +75,7 @@ async function loadNotice(bookingId: string): Promise<LoadedNotice | null> {
   if (!booking?.customer_id) return null;
 
   const [{ data: company }, { data: vehicle }, { data: customer }] = await Promise.all([
-    db.from("companies").select("name, phone, email").eq("id", booking.company_id).maybeSingle(),
+    db.from("companies").select("name, phone, email, country, city").eq("id", booking.company_id).maybeSingle(),
     db.from("vehicles").select("make, model, year, plate").eq("id", booking.vehicle_id).maybeSingle(),
     db.from("customers").select("full_name, email, phone").eq("id", booking.customer_id).maybeSingle(),
   ]);
@@ -84,6 +94,12 @@ async function loadNotice(bookingId: string): Promise<LoadedNotice | null> {
 
   const origin = siteOrigin();
   const external = Boolean(booking.external_source);
+  const timeZone = timeZoneFor(company.country, company.city);
+  const lines = readPriceLines(booking.price_lines);
+  const insuranceLine = lines.find((row) => row.id.startsWith("insurance-"));
+  const idDocument = booking.id_doc_number
+    ? `${booking.id_doc_type === "passport" ? "Passport" : "ID card"}: ${booking.id_doc_number}`
+    : null;
   return {
     companyId: booking.company_id,
     companyEmail: company.email,
@@ -97,13 +113,18 @@ async function loadNotice(bookingId: string): Promise<LoadedNotice | null> {
       carPublic: vehicle ? carTitle(vehicle) : "Your car",
       carOffice: vehicle ? `${vehicle.make} ${vehicle.model}${vehicle.year ? ` ${vehicle.year}` : ""}` : "Car",
       plate: vehicle?.plate ?? null,
-      pickup: when(booking.start_at),
-      returnAt: when(booking.end_at),
+      pickup: formatInstant(booking.start_at, timeZone),
+      returnAt: formatInstant(booking.end_at, timeZone),
       pickupPlace: booking.pickup_location,
       returnPlace: booking.return_location,
       flight: booking.flight_number,
       request: booking.customer_request,
       rentalTotal: Number(booking.rental_total ?? 0),
+      priceLines: lines,
+      insurance: insuranceLine?.label ?? INSURANCE_NAMES[booking.insurance] ?? null,
+      driverAge: storedDriverAge(booking.driver_age, booking.external_quote),
+      driverLicence: booking.driver_licence,
+      idDocument,
       deposit: booking.deposit_amount == null ? null : Number(booking.deposit_amount),
       fee: Number(booking.platform_fee ?? 0),
       cancelUrl: `${origin}/book/cancel/${token}`,

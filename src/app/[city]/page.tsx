@@ -7,6 +7,7 @@ import { filterListings } from "@/lib/listings";
 import { isReservedRootSlug } from "@/lib/reserved-slugs";
 import { CityListingsView } from "@/components/marketing/city-listings-view";
 import { BookableCarsSection } from "@/components/booking/bookable-cars-section";
+import { timeZoneFor } from "@/lib/booking/time-zone";
 import { DemandCapture } from "@/components/marketing/demand-capture";
 import { getIntentsForCity, YEAR } from "@/lib/seo/intents";
 
@@ -143,7 +144,7 @@ export default async function CityPage({ params }: PageProps) {
         </Suspense>
         <div className="mb-12">
           <Suspense>
-            <BookableCarsSection citySlug={city.slug} cityName={city.name} />
+            <BookableCarsSection citySlug={city.slug} cityName={city.name} timeZone={timeZoneFor(city.countryCode, city.slug)} />
           </Suspense>
         </div>
         <h2 className="mb-6 text-lg font-semibold tracking-tight text-brand-950">

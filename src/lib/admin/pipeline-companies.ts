@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 
 export const PIPELINE_COMPANY_SELECT =
-  "id, name, slug, city, country, phone, website, whatsapp, pipeline_stage, contact_person, next_followup_at, outreach_notes, fleet_size, status, claimed_at";
+  "id, name, slug, city, country, phone, website, whatsapp, pipeline_stage, contact_person, next_followup_at, outreach_notes, fleet_size, management_software, status, claimed_at";
 
 export type PipelineCompanyRow = {
   id: string;
@@ -18,6 +18,7 @@ export type PipelineCompanyRow = {
   next_followup_at: string | null;
   outreach_notes: string | null;
   fleet_size: number | null;
+  management_software: string | null;
   status: string;
   claimed_at: string | null;
 };

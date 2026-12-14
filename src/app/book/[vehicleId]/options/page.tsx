@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { OptionsClient } from "./_components/options-client";
-import { BookingSearchError, getPublicCar } from "@/lib/booking/search";
+import { BookingSearchError, getPublicCar, vehicleTimeZone } from "@/lib/booking/search";
 import { getCityBySlug } from "@/lib/cities";
 import { carTitle } from "@/lib/booking/public-types";
 import {
@@ -37,14 +37,15 @@ export default async function OptionsPage({ params, searchParams }: PageProps) {
   const { vehicleId } = await params;
   const sp = await searchParams;
 
+  const timeZone = await vehicleTimeZone(vehicleId);
   const startIso = first(sp.start);
   const endIso = first(sp.end);
-  const pickupYmd = first(sp.pickup) || (startIso ? isoToYmd(startIso) : defaultPickupYmd());
-  const returnYmd = first(sp.return) || (endIso ? isoToYmd(endIso) : defaultReturnYmd(pickupYmd));
-  const pickupTime = first(sp.pickupTime) || (startIso ? isoToTime(startIso) : DEFAULT_PICKUP_TIME);
-  const returnTime = first(sp.returnTime) || (endIso ? isoToTime(endIso) : DEFAULT_RETURN_TIME);
-  const start = startIso || ymdToIso(pickupYmd, pickupTime);
-  const end = endIso || ymdToIso(returnYmd, returnTime);
+  const pickupYmd = first(sp.pickup) || (startIso ? isoToYmd(startIso, timeZone) : defaultPickupYmd());
+  const returnYmd = first(sp.return) || (endIso ? isoToYmd(endIso, timeZone) : defaultReturnYmd(pickupYmd));
+  const pickupTime = first(sp.pickupTime) || (startIso ? isoToTime(startIso, timeZone) : DEFAULT_PICKUP_TIME);
+  const returnTime = first(sp.returnTime) || (endIso ? isoToTime(endIso, timeZone) : DEFAULT_RETURN_TIME);
+  const start = ymdToIso(pickupYmd, pickupTime, timeZone);
+  const end = ymdToIso(returnYmd, returnTime, timeZone);
 
   let detail;
   try {

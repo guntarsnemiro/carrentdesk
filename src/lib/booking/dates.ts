@@ -1,4 +1,5 @@
 import { rentalDays } from "@/lib/booking/platform-fee";
+import { zonedInstant, zonedTime, zonedYmd } from "@/lib/booking/time-zone";
 
 export const DEFAULT_PICKUP_HOUR = 10;
 export const DEFAULT_PICKUP_TIME = "10:00";
@@ -74,30 +75,44 @@ export function combineDateTime(ymdStr: string, time: string): Date | null {
   return dt;
 }
 
-/** Calendar date + time in the caller's local timezone. */
+/**
+ * Calendar date + time as an ISO instant. With `timeZone` the time is that
+ * zone's wall clock (the rental office); without it, the caller's local zone.
+ */
 export function ymdToIso(
   value: string,
   timeOrHour: string | number = DEFAULT_PICKUP_TIME,
+  timeZone?: string,
 ): string {
   const time =
     typeof timeOrHour === "number"
       ? `${String(timeOrHour).padStart(2, "0")}:00`
       : timeOrHour;
-  const dt = combineDateTime(value, time);
+  const dt = timeZone ? zonedInstant(value, time, timeZone) : combineDateTime(value, time);
   if (!dt) throw new RangeError(`Invalid date ${value}`);
   return dt.toISOString();
 }
 
-export function isoToYmd(iso: string): string {
+export function isoToYmd(iso: string, timeZone?: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return ymd(d);
+  return timeZone ? zonedYmd(d, timeZone) : ymd(d);
 }
 
-export function isoToTime(iso: string): string {
+export function isoToTime(iso: string, timeZone?: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return DEFAULT_PICKUP_TIME;
+  if (timeZone) return zonedTime(d, timeZone);
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+/** "15 Dec 2026, 10:00" in the given zone. */
+export function formatInstant(iso: string, timeZone: string): string {
+  const day = isoToYmd(iso, timeZone);
+  const time = isoToTime(iso, timeZone);
+  const dt = parseYmd(day);
+  if (!dt) return `${day} ${time}`;
+  return `${dt.getDate()} ${MONTHS[dt.getMonth()]} ${dt.getFullYear()}, ${time}`;
 }
 
 export function todayYmd(): string {

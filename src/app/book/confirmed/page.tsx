@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { applyPaidSession } from "@/lib/booking/payment";
 import { formatEur } from "@/lib/booking/money";
-import { MONTHS, isoToTime, isoToYmd, parseYmd } from "@/lib/booking/dates";
+import { formatInstant } from "@/lib/booking/dates";
+import { timeZoneFor } from "@/lib/booking/time-zone";
 import { carTitle } from "@/lib/booking/public-types";
 import { getCityBySlug } from "@/lib/cities";
 import { getStripe } from "@/lib/stripe";
@@ -16,14 +17,6 @@ export const metadata: Metadata = {
 };
 
 type Search = { session_id?: string };
-
-function when(iso: string): string {
-  const ymd = isoToYmd(iso);
-  const time = isoToTime(iso);
-  const dt = parseYmd(ymd);
-  if (!dt) return `${ymd} ${time}`;
-  return `${dt.getDate()} ${MONTHS[dt.getMonth()]} ${dt.getFullYear()}, ${time}`;
-}
 
 export default async function BookingConfirmedPage({
   searchParams,
@@ -88,13 +81,14 @@ export default async function BookingConfirmedPage({
   }
 
   const [{ data: company }, { data: vehicle }] = await Promise.all([
-    db.from("companies").select("name, slug, city").eq("id", booking.company_id).maybeSingle(),
+    db.from("companies").select("name, slug, city, country").eq("id", booking.company_id).maybeSingle(),
     db.from("vehicles").select("make, model").eq("id", booking.vehicle_id).maybeSingle(),
   ]);
 
   const confirmed = booking.status === "confirmed" || booking.status === "active" || booking.status === "returned";
   const cityName = company ? (getCityBySlug(company.city)?.name ?? company.city) : "";
   const title = vehicle ? carTitle({ make: vehicle.make, model: vehicle.model }) : "Your car";
+  const timeZone = timeZoneFor(company?.country, company?.city);
 
   if (booking.external_status === "failed") {
     return (
@@ -152,8 +146,8 @@ export default async function BookingConfirmedPage({
       </p>
       <dl className="mt-8 space-y-3 text-sm">
         {booking.external_number && <Row label="Booking number" value={booking.external_number} />}
-        <Row label="Pickup" value={when(booking.start_at)} />
-        <Row label="Return" value={when(booking.end_at)} />
+        <Row label="Pickup" value={formatInstant(booking.start_at, timeZone)} />
+        <Row label="Return" value={formatInstant(booking.end_at, timeZone)} />
         {booking.pickup_location && <Row label="Pickup place" value={booking.pickup_location} />}
         {booking.return_location && <Row label="Return place" value={booking.return_location} />}
         <Row label="Paid now" value={formatEur(Number(booking.platform_fee ?? 0))} />

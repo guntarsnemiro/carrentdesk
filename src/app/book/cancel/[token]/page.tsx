@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MONTHS, isoToTime, isoToYmd, parseYmd } from "@/lib/booking/dates";
+import { formatInstant } from "@/lib/booking/dates";
+import { timeZoneFor } from "@/lib/booking/time-zone";
 import { formatEur } from "@/lib/booking/money";
 import { carTitle } from "@/lib/booking/public-types";
 import { createServiceRoleClient } from "@/lib/supabase/server";
@@ -12,14 +13,6 @@ export const metadata: Metadata = {
   title: "Cancel booking",
   robots: { index: false, follow: false },
 };
-
-function when(iso: string): string {
-  const ymd = isoToYmd(iso);
-  const time = isoToTime(iso);
-  const dt = parseYmd(ymd);
-  if (!dt) return `${ymd} ${time}`;
-  return `${dt.getDate()} ${MONTHS[dt.getMonth()]} ${dt.getFullYear()}, ${time}`;
-}
 
 export default async function CancelBookingPage({
   params,
@@ -47,10 +40,11 @@ export default async function CancelBookingPage({
   }
 
   const [{ data: company }, { data: vehicle }] = await Promise.all([
-    db.from("companies").select("name, phone, city, slug").eq("id", booking.company_id).maybeSingle(),
+    db.from("companies").select("name, phone, city, slug, country").eq("id", booking.company_id).maybeSingle(),
     db.from("vehicles").select("make, model").eq("id", booking.vehicle_id).maybeSingle(),
   ]);
   const title = vehicle ? carTitle(vehicle) : "Your car";
+  const timeZone = timeZoneFor(company?.country, company?.city);
   const fee = Number(booking.platform_fee ?? 0);
   const paid = Boolean(booking.fee_paid_at);
   const refunded = Boolean(booking.fee_refunded_at);
@@ -59,7 +53,7 @@ export default async function CancelBookingPage({
   return (
     <Shell title={booking.status === "cancelled" ? "Booking cancelled" : "Cancel booking"}>
       <p>
-        {`${title}${company ? ` with ${company.name}` : ""}. Pickup ${when(booking.start_at)}. Return ${when(booking.end_at)}.`}
+        {`${title}${company ? ` with ${company.name}` : ""}. Pickup ${formatInstant(booking.start_at, timeZone)}. Return ${formatInstant(booking.end_at, timeZone)}.`}
       </p>
       {booking.status === "cancelled" && refunded && (
         <p className="mt-4">The confirmation fee of {formatEur(fee)} is refunded to your card.</p>

@@ -22,9 +22,11 @@ type Props = {
   citySlug: string;
   cityName: string;
   companySlug?: string;
+  /** Office time zone: the picked times are its wall clock. */
+  timeZone: string;
 };
 
-export function BookableCarsSection({ citySlug, companySlug }: Props) {
+export function BookableCarsSection({ citySlug, companySlug, timeZone }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -72,8 +74,8 @@ export function BookableCarsSection({ citySlug, companySlug }: Props) {
       setLoading(true);
       setError("");
       const params = new URLSearchParams({
-        start: ymdToIso(startYmd, startTime),
-        end: ymdToIso(endYmd, endTime),
+        start: ymdToIso(startYmd, startTime, timeZone),
+        end: ymdToIso(endYmd, endTime, timeZone),
       });
       if (companySlug) params.set("slug", companySlug);
       else params.set("city", citySlug);
@@ -94,7 +96,7 @@ export function BookableCarsSection({ citySlug, companySlug }: Props) {
         setLoading(false);
       }
     },
-    [citySlug, companySlug],
+    [citySlug, companySlug, timeZone],
   );
 
   // Sync URL params → local state when navigating back/forward or sharing a link
@@ -157,8 +159,8 @@ export function BookableCarsSection({ citySlug, companySlug }: Props) {
     appliedReturn,
     appliedReturnTime,
   );
-  const startIso = result?.start ?? (validApplied ? ymdToIso(appliedPickup, appliedPickupTime) : "");
-  const endIso = result?.end ?? (validApplied ? ymdToIso(appliedReturn, appliedReturnTime) : "");
+  const startIso = result?.start ?? (validApplied ? ymdToIso(appliedPickup, appliedPickupTime, timeZone) : "");
+  const endIso = result?.end ?? (validApplied ? ymdToIso(appliedReturn, appliedReturnTime, timeZone) : "");
 
   return (
     <div className="space-y-5">

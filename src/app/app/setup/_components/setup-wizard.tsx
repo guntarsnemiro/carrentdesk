@@ -333,6 +333,69 @@ function FleetSizeSelect({ companyId }: { companyId: string }) {
   );
 }
 
+const SOFTWARE_OPTIONS = [
+  "None (Excel, paper)",
+  "Renteon",
+  "Rently",
+  "Wheelsys",
+  "RentSyst",
+  "TopRent",
+  "HQ Rental Software",
+];
+const SOFTWARE_OTHER = "Other";
+
+function SoftwareSelect({ companyId }: { companyId: string }) {
+  const [choice, setChoice] = useState("");
+  const [other, setOther] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  async function save(software: string) {
+    setSaved(false);
+    if (!software.trim()) return;
+    try {
+      await fetch("/api/setup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ step: "software", companyId, software }),
+      });
+      setSaved(true);
+    } catch { /* non-blocking */ }
+  }
+
+  return (
+    <div>
+      <select
+        value={choice}
+        onChange={(e) => {
+          setChoice(e.target.value);
+          if (e.target.value && e.target.value !== SOFTWARE_OTHER) void save(e.target.value);
+          else setSaved(false);
+        }}
+        className="mt-1 block w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+      >
+        <option value="">Do you use rental management software?</option>
+        {SOFTWARE_OPTIONS.map((o) => (
+          <option key={o} value={o}>{o}</option>
+        ))}
+        <option value={SOFTWARE_OTHER}>Other</option>
+      </select>
+      {choice === SOFTWARE_OTHER && (
+        <Input
+          value={other}
+          onChange={(e) => { setOther(e.target.value); setSaved(false); }}
+          onBlur={() => void save(other)}
+          placeholder="Name of your software"
+          maxLength={80}
+        />
+      )}
+      {saved && <p className="mt-1 text-xs text-green-600">Saved</p>}
+      <p className="mt-1 text-xs text-neutral-500">
+        If your system can connect to CarRentDesk, your cars and prices can update automatically.
+      </p>
+    </div>
+  );
+}
+
 // ─── Sidebar progress ─────────────────────────────────────────────────────────
 
 const STEP_LABELS = ["Company", "Office", "Pickup", "First car", "Go live"];
@@ -478,6 +541,11 @@ function StepCompany({
       <div>
         <Label>Fleet size <span className="text-neutral-400 text-xs">(optional)</span></Label>
         <FleetSizeSelect companyId={companyId} />
+      </div>
+
+      <div>
+        <Label>Management software <span className="text-neutral-400 text-xs">(optional)</span></Label>
+        <SoftwareSelect companyId={companyId} />
       </div>
 
       {error && <ErrorBox msg={error} />}

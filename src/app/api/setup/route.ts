@@ -5,6 +5,7 @@ import { cityAirports, CITIES, getCityBySlug } from "@/lib/cities";
 import { slugify, uniqueSlug } from "@/lib/join/signup-helpers";
 import { advanceStep, DRAFT_BRAND, isDraftSlug, pageSlugError } from "@/lib/onboarding";
 import { keepStoredPhotoUrls } from "@/lib/vehicle-photos";
+import { sendSetupCompleteNotification } from "@/lib/email";
 
 type Db = ReturnType<typeof createServiceRoleClient>;
 
@@ -62,6 +63,7 @@ export async function POST(req: Request) {
     if (step === "car")        return await saveCar(db, company, body);
     if (step === "live")       return await goLive(db, company);
     if (step === "fleet_size") return await saveFleetSize(db, company.id, body);
+    if (step === "software")   return await saveSoftware(db, company.id, body);
     return NextResponse.json({ error: "Unknown setup step." }, { status: 400 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Could not save this step.";
@@ -466,7 +468,112 @@ async function goLive(
     })
     .eq("id", company.id);
   if (error) throw new Error("Could not publish the rental.");
+
+  try {
+    await notifySetupComplete(db, company.id);
+  } catch (err) {
+    console.error("[setup/live] owner notification failed:", err);
+  }
   return NextResponse.json({ ok: true, listed: true });
+}
+
+const FLEET_LABELS: [number, string][] = [
+  [50, "50+ cars"], [31, "31–50 cars"], [16, "16–30 cars"], [6, "6–15 cars"], [1, "1–5 cars"],
+];
+
+function euro(value: number | string | null) {
+  if (value == null) return null;
+  const n = Number(value);
+  return n === 0 ? "free" : `€${n % 1 === 0 ? n : n.toFixed(2)}`;
+}
+
+async function notifySetupComplete(db: Db, companyId: string) {
+  const [{ data: c }, { data: places }, { data: offer }, { data: insurance }, { data: cars }] = await Promise.all([
+    db.from("companies")
+      .select("name, slug, invoice_legal_name, description, contact_person, email, phone, website, city, city_name, country, country_name, fleet_size, management_software")
+      .eq("id", companyId)
+      .single(),
+    db.from("locations")
+      .select("kind, name, iata_code, address, is_primary, pickup_allowed, delivery_fee, opens_at, closes_at")
+      .eq("company_id", companyId),
+    db.from("company_booking_offers")
+      .select("pay_cash, pay_card, pay_credit_card, deposit_pay_cash, deposit_pay_card, city_delivery_enabled, city_delivery_price")
+      .eq("company_id", companyId)
+      .maybeSingle(),
+    db.from("company_insurance_options")
+      .select("price")
+      .eq("company_id", companyId)
+      .eq("code", "full")
+      .maybeSingle(),
+    db.from("vehicles")
+      .select("make, model, year, category, rate_1_day, rate_weekly, rate_monthly, deposit_basic, photo_urls")
+      .eq("company_id", companyId)
+      .neq("status", "retired")
+      .order("created_at"),
+  ]);
+  if (!c) return;
+
+  const city = getCityBySlug(c.city);
+  const office = (places ?? []).find((p) => p.is_primary);
+  const hours = (o: { opens_at: string | null; closes_at: string | null }) => {
+    const opens = o.opens_at?.slice(0, 5) ?? "?";
+    const closes = o.closes_at?.slice(0, 5) ?? "?";
+    return opens === "00:00" && closes === "23:59" ? "24/7" : `${opens}–${closes}`;
+  };
+
+  const pickupPlaces = (places ?? [])
+    .filter((p) => !p.is_primary && p.pickup_allowed)
+    .map((p) => {
+      const label = p.name ?? p.address ?? p.kind;
+      const code = p.iata_code && !label.includes(p.iata_code) ? ` (${p.iata_code})` : "";
+      return `${label}${code}: ${euro(p.delivery_fee) ?? "price not set"}`;
+    });
+  if (offer?.city_delivery_enabled) pickupPlaces.push(`City delivery: ${euro(offer.city_delivery_price) ?? "price not set"}`);
+
+  const payment = offer
+    ? [offer.pay_cash && "cash", offer.pay_card && "debit card", offer.pay_credit_card && "credit card"].filter(Boolean).join(", ")
+    : null;
+  const deposit = offer
+    ? [offer.deposit_pay_cash && "cash", offer.deposit_pay_card && "credit card"].filter(Boolean).join(", ")
+    : null;
+
+  const carLines = (cars ?? []).map((v) => {
+    const extra = [
+      v.rate_weekly != null && `week ${euro(v.rate_weekly)}`,
+      v.rate_monthly != null && `month ${euro(v.rate_monthly)}`,
+    ].filter(Boolean).join(", ");
+    return `${v.make} ${v.model} ${v.year ?? ""} (${v.category}): ${euro(v.rate_1_day) ?? "?"}/day` +
+      `${extra ? `, ${extra}` : ""}, deposit ${euro(v.deposit_basic) ?? "?"}, ${(v.photo_urls ?? []).length} photo(s)`;
+  });
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://carrentdesk.com";
+  await sendSetupCompleteNotification({
+    brandName: c.name,
+    legalName: c.invoice_legal_name,
+    description: c.description,
+    contactPerson: c.contact_person,
+    email: c.email,
+    phone: c.phone,
+    website: c.website,
+    city: c.city_name ?? city?.name ?? c.city,
+    country: c.country_name ?? city?.country ?? c.country,
+    fleetSize: c.fleet_size ? FLEET_LABELS.find(([min]) => c.fleet_size! >= min)?.[1] ?? null : null,
+    software: c.management_software,
+    office: office
+      ? {
+          address: office.address ?? "—",
+          hours: hours(office),
+          pickup: office.pickup_allowed ? euro(office.delivery_fee) ?? "yes" : "no",
+        }
+      : null,
+    pickupPlaces,
+    payment: payment || null,
+    deposit: deposit || null,
+    fullInsurance: insurance ? `${euro(insurance.price)}/day` : "not offered",
+    cars: carLines,
+    listingUrl: `${siteUrl}/c/${c.slug}`,
+    adminUrl: `${siteUrl}/admin/pipeline`,
+  });
 }
 
 async function saveFleetSize(db: Db, companyId: string, body: Record<string, unknown>) {
@@ -478,6 +585,16 @@ async function saveFleetSize(db: Db, companyId: string, body: Record<string, unk
     updated_at: new Date().toISOString(),
   }).eq("id", companyId);
   void max; // max stored as fleet_size range if schema supports it; using min for now
+  return NextResponse.json({ ok: true });
+}
+
+async function saveSoftware(db: Db, companyId: string, body: Record<string, unknown>) {
+  const software = typeof body.software === "string" ? body.software.trim().slice(0, 80) : "";
+  if (!software) return NextResponse.json({ ok: true });
+  await db.from("companies").update({
+    management_software: software,
+    updated_at: new Date().toISOString(),
+  }).eq("id", companyId);
   return NextResponse.json({ ok: true });
 }
 

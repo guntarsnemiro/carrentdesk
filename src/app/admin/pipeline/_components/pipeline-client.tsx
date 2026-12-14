@@ -10,7 +10,8 @@ type Company = {
   phone: string | null; website: string | null; whatsapp: string | null;
   pipeline_stage: string; contact_person: string | null;
   next_followup_at: string | null; outreach_notes: string | null;
-  fleet_size: number | null; status: string; claimed_at: string | null;
+  fleet_size: number | null; management_software: string | null;
+  status: string; claimed_at: string | null;
 };
 
 type Log = {
@@ -520,6 +521,10 @@ function SidePanel({
             <div>
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">Fleet size</p>
               <p className="text-sm text-neutral-700">{company.fleet_size ? `~${company.fleet_size} cars` : <span className="text-neutral-300">Unknown</span>}</p>
+            </div>
+            <div>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">Software</p>
+              <p className="text-sm text-neutral-700">{company.management_software || <span className="text-neutral-300">Unknown</span>}</p>
             </div>
           </div>
           <div>

@@ -16,6 +16,7 @@ import { Suspense } from "react";
 import { ContactCTAs } from "./_components/contact-ctas";
 import { ContactSidebarCard } from "./_components/contact-sidebar-card";
 import { BookableCarsSection } from "@/components/booking/bookable-cars-section";
+import { timeZoneFor } from "@/lib/booking/time-zone";
 import { ListingView } from "./_components/listing-view";
 
 // Company data only changes on re-scrape / operator edits (rare), so cache for
@@ -223,6 +224,7 @@ export default async function CompanyPage({ params }: PageProps) {
                 citySlug={listing.city}
                 cityName={city?.name ?? listing.city}
                 companySlug={listing.slug}
+                timeZone={timeZoneFor(city?.countryCode, listing.city)}
               />
             </Suspense>
           </div>

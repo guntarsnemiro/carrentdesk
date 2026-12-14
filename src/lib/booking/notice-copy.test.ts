@@ -42,6 +42,27 @@ test("the rental confirmation leaves out the confirmation fee", () => {
   assert.match(letter.text, /A child seat, please/);
 });
 
+test("the rental confirmation lists driver details, insurance and what the total is made of", () => {
+  const letter = rentalConfirmedCopy({
+    ...notice,
+    driverAge: 34,
+    driverLicence: "AD6780476",
+    idDocument: "Passport: P1234567",
+    insurance: "Full (no deposit, no excess)",
+    priceLines: [
+      { label: "Car rental", amount: 60 },
+      { label: "Full (no deposit, no excess)", amount: 30 },
+      { label: "Additional driver", amount: 15 },
+    ],
+  });
+  assert.match(letter.text, /Driver age: 34/);
+  assert.match(letter.text, /Driving licence: AD6780476/);
+  assert.match(letter.text, /Passport: P1234567/);
+  assert.match(letter.text, /Insurance: Full \(no deposit, no excess\)/);
+  assert.match(letter.text, /Additional driver: €15/);
+  assert.equal(letter.text.toLowerCase().includes("confirmation fee"), false);
+});
+
 test("the customer confirmation includes the fee and the cancel link", () => {
   const letter = customerConfirmedCopy(notice);
   assert.match(letter.text, /€19/);

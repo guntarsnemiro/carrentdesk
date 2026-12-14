@@ -31,6 +31,7 @@ export type Database = {
           deposit_amount: number | null
           deposit_paid: boolean
           deposit_returned_at: string | null
+          driver_age: number | null
           driver_licence: string | null
           end_at: string
           external_connector_id: number | null
@@ -56,9 +57,11 @@ export type Database = {
           pending_expires_at: string | null
           pickup_location: string | null
           platform_fee: number | null
+          price_lines: Json | null
           renewal_period_days: number | null
           rental_total: number | null
           return_location: string | null
+          selection: Json | null
           source: string
           start_at: string
           status: Database["public"]["Enums"]["booking_status"]
@@ -83,6 +86,7 @@ export type Database = {
           deposit_amount?: number | null
           deposit_paid?: boolean
           deposit_returned_at?: string | null
+          driver_age?: number | null
           driver_licence?: string | null
           end_at: string
           external_connector_id?: number | null
@@ -108,9 +112,11 @@ export type Database = {
           pending_expires_at?: string | null
           pickup_location?: string | null
           platform_fee?: number | null
+          price_lines?: Json | null
           renewal_period_days?: number | null
           rental_total?: number | null
           return_location?: string | null
+          selection?: Json | null
           source?: string
           start_at: string
           status?: Database["public"]["Enums"]["booking_status"]
@@ -134,6 +140,7 @@ export type Database = {
           deposit_amount?: number | null
           deposit_paid?: boolean
           deposit_returned_at?: string | null
+          driver_age?: number | null
           driver_licence?: string | null
           end_at?: string
           external_connector_id?: number | null
@@ -159,9 +166,11 @@ export type Database = {
           pending_expires_at?: string | null
           pickup_location?: string | null
           platform_fee?: number | null
+          price_lines?: Json | null
           renewal_period_days?: number | null
           rental_total?: number | null
           return_location?: string | null
+          selection?: Json | null
           source?: string
           start_at?: string
           status?: Database["public"]["Enums"]["booking_status"]
@@ -322,6 +331,7 @@ export type Database = {
           last_active_at: string | null
           listed_at: string | null
           logo_url: string | null
+          management_software: string | null
           name: string
           next_followup_at: string | null
           onboarding_step: number
@@ -375,6 +385,7 @@ export type Database = {
           last_active_at?: string | null
           listed_at?: string | null
           logo_url?: string | null
+          management_software?: string | null
           name: string
           next_followup_at?: string | null
           onboarding_step?: number
@@ -427,6 +438,7 @@ export type Database = {
           last_active_at?: string | null
           listed_at?: string | null
           logo_url?: string | null
+          management_software?: string | null
           name?: string
           next_followup_at?: string | null
           onboarding_step?: number

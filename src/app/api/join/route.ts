@@ -15,6 +15,12 @@ const KNOWN_COUNTRY_CODES = new Set<string>([
   "AT","PL",
 ]);
 
+const FREE_EMAIL_DOMAINS = new Set([
+  "gmail.com", "googlemail.com", "hotmail.com", "outlook.com", "live.com", "yahoo.com",
+  "icloud.com", "me.com", "aol.com", "mail.ru", "yandex.ru", "yandex.com", "gmx.de", "gmx.net",
+  "web.de", "proton.me", "protonmail.com", "inbox.lv",
+]);
+
 export async function POST(req: Request) {
   try {
     const body = await req.json();
@@ -144,18 +150,49 @@ export async function POST(req: Request) {
 
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://carrentdesk.com";
     try {
+      const domain = email.split("@")[1] ?? "";
+      const ownDomain = domain && !FREE_EMAIL_DOMAINS.has(domain) ? domain.replace(/[^a-z0-9.-]/g, "") : "";
+      const safeEmail = email.replace(/[",()]/g, "");
+      const [{ data: matches }, { count: cityListings }, { data: bookableCars }] = await Promise.all([
+        db.from("companies")
+          .select("name, slug, claimed_at")
+          .or(ownDomain
+            ? `email.eq."${safeEmail}",website.ilike."%${ownDomain}%",email.ilike."%@${ownDomain}"`
+            : `email.eq."${safeEmail}"`)
+          .neq("id", company.id)
+          .neq("name", DRAFT_BRAND)
+          .is("redirect_to_slug", null)
+          .limit(5),
+        db.from("companies")
+          .select("id", { count: "exact", head: true })
+          .eq("city", citySlug)
+          .neq("name", DRAFT_BRAND)
+          .is("redirect_to_slug", null),
+        db.from("vehicles")
+          .select("company_id, companies!inner(city)")
+          .eq("bookable", true)
+          .eq("companies.city", citySlug)
+          .limit(1000),
+      ]);
+      const cityLiveRentals = new Set((bookableCars ?? []).map((v) => v.company_id)).size;
+
       await sendJoinSignupNotification({
         contactName,
         email,
         phone,
-        companyName: contactName,
         city: cityDisplayName,
         country: countryDisplayName,
-        companySlug: company.slug,
-        listingUrl: "",
         adminUrl: `${siteUrl}/admin/pipeline`,
         isNewCity,
         citySlug,
+        signedUpAt: new Date(),
+        possibleListings: (matches ?? []).map((m) => ({
+          name: m.name,
+          url: `${siteUrl}/c/${m.slug}`,
+          claimed: Boolean(m.claimed_at),
+        })),
+        cityListings: cityListings ?? 0,
+        cityLiveRentals,
       });
     } catch (err) {
       console.error("[join/create] owner notification failed:", err);

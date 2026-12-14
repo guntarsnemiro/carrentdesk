@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CarBookingClient } from "./_components/car-booking-client";
-import { BookingSearchError, getPublicCar } from "@/lib/booking/search";
+import { BookingSearchError, getPublicCar, vehicleTimeZone } from "@/lib/booking/search";
 import { getCityBySlug } from "@/lib/cities";
 import { carTitle } from "@/lib/booking/public-types";
 import {
@@ -27,26 +27,16 @@ function first(value: string | string[] | undefined): string {
   return value ?? "";
 }
 
-function resolveRange(sp: Record<string, string | string[] | undefined>) {
+function resolveRange(sp: Record<string, string | string[] | undefined>, timeZone: string) {
   const startIso = first(sp.start);
   const endIso = first(sp.end);
-  const pickupTime = first(sp.pickupTime) || (startIso ? isoToTime(startIso) : DEFAULT_PICKUP_TIME);
-  const returnTime = first(sp.returnTime) || (endIso ? isoToTime(endIso) : DEFAULT_RETURN_TIME);
-  if (startIso && endIso) {
-    return {
-      start: startIso,
-      end: endIso,
-      pickupYmd: first(sp.pickup) || isoToYmd(startIso),
-      returnYmd: first(sp.return) || isoToYmd(endIso),
-      pickupTime,
-      returnTime,
-    };
-  }
-  const pickupYmd = first(sp.pickup) || defaultPickupYmd();
-  const returnYmd = first(sp.return) || defaultReturnYmd(pickupYmd);
+  const pickupTime = first(sp.pickupTime) || (startIso ? isoToTime(startIso, timeZone) : DEFAULT_PICKUP_TIME);
+  const returnTime = first(sp.returnTime) || (endIso ? isoToTime(endIso, timeZone) : DEFAULT_RETURN_TIME);
+  const pickupYmd = first(sp.pickup) || (startIso ? isoToYmd(startIso, timeZone) : defaultPickupYmd());
+  const returnYmd = first(sp.return) || (endIso ? isoToYmd(endIso, timeZone) : defaultReturnYmd(pickupYmd));
   return {
-    start: ymdToIso(pickupYmd, pickupTime),
-    end: ymdToIso(returnYmd, returnTime),
+    start: ymdToIso(pickupYmd, pickupTime, timeZone),
+    end: ymdToIso(returnYmd, returnTime, timeZone),
     pickupYmd,
     returnYmd,
     pickupTime,
@@ -62,7 +52,7 @@ export const metadata: Metadata = {
 export default async function BookCarPage({ params, searchParams }: PageProps) {
   const { vehicleId } = await params;
   const sp = await searchParams;
-  const range = resolveRange(sp);
+  const range = resolveRange(sp, await vehicleTimeZone(vehicleId));
 
   let detail;
   try {

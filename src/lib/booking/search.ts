@@ -11,6 +11,7 @@ import {
   representativeVisible,
 } from "@/lib/booking/live-mode";
 import { getCityBySlug } from "@/lib/cities";
+import { timeZoneFor } from "@/lib/booking/time-zone";
 import type { AvailableCarsResult, PublicBookableCar } from "@/lib/booking/public-types";
 import { isRenteonCompany, quoteExternalCompany, renteonOffer, type ExternalCompany } from "@/lib/renteon/live";
 import type { RenteonAvailability } from "@/lib/renteon/types";
@@ -410,6 +411,18 @@ export type PublicCarDetail = {
   /** Live supplier quote for externally connected cars. Server-only: don't pass to client components. */
   externalQuote: RenteonAvailability | null;
 };
+
+/** Time zone of the office renting out this car. */
+export async function vehicleTimeZone(vehicleId: string): Promise<string> {
+  const db = createServiceRoleClient();
+  const { data } = await db
+    .from("vehicles")
+    .select("companies!inner(country, city)")
+    .eq("id", vehicleId)
+    .maybeSingle();
+  const company = data?.companies as { country: string | null; city: string | null } | undefined;
+  return timeZoneFor(company?.country, company?.city);
+}
 
 /** One public car for the booking page. 404 unless the company is listed and the car is ready. */
 export async function getPublicCar(opts: {

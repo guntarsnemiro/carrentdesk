@@ -45,6 +45,15 @@ interface Booking {
   driver_licence?: string | null;
   id_doc_type?: string | null;
   id_doc_number?: string | null;
+  driver_age?: number | null;
+  price_lines?: unknown;
+}
+
+function readPriceLines(value: unknown): { label: string; amount: number }[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((row) => typeof row?.label === "string" && Number.isFinite(Number(row?.amount)))
+    .map((row) => ({ label: String(row.label), amount: Number(row.amount) }));
 }
 
 interface Props {
@@ -192,6 +201,7 @@ export function BookingForm({ companyId, vehicles, booking, initialCustomer, loc
 
   const [submitStatus, setSubmitStatus] = useState<"idle" | "saving" | "deleting" | "error">("idle");
   const [cancelling, setCancelling] = useState(false);
+  const priceLines = readPriceLines(booking?.price_lines);
   const [errorMsg, setErrorMsg] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
@@ -586,6 +596,20 @@ export function BookingForm({ companyId, vehicles, booking, initialCustomer, loc
           )}
           {!booking.flight_number && !booking.customer_request && (
             <p className="text-sm text-neutral-500">No flight number or special request.</p>
+          )}
+          {booking.driver_age != null && (
+            <p className="text-sm text-neutral-800"><span className="font-medium">Driver age</span> {booking.driver_age}</p>
+          )}
+          {priceLines.length > 0 && (
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-neutral-800">Chosen online, paid at pickup</p>
+              {priceLines.map((row, i) => (
+                <p key={i} className="flex justify-between gap-4 text-sm text-neutral-700">
+                  <span>{row.label}</span>
+                  <span className="tabular-nums">€{row.amount.toFixed(2)}</span>
+                </p>
+              ))}
+            </div>
           )}
           {booking.fee_paid_at && (
             <p className="text-sm text-neutral-700">

@@ -155,14 +155,16 @@ export async function sendJoinSignupNotification(data: {
   contactName: string;
   email: string;
   phone: string;
-  companyName: string;
   city: string;
   country: string;
-  companySlug: string;
-  listingUrl: string;
   adminUrl: string;
   isNewCity?: boolean;
   citySlug?: string;
+  signedUpAt: Date;
+  /** Existing directory listings that share this email or website domain. */
+  possibleListings: { name: string; url: string; claimed: boolean }[];
+  cityListings: number;
+  cityLiveRentals: number;
 }) {
   const resend = getResend();
   if (!resend) return;
@@ -170,24 +172,115 @@ export async function sendJoinSignupNotification(data: {
   const newCityWarning = data.isNewCity
     ? [`⚠️  NEW CITY — please check spelling and slug before it goes live.`, `   City slug: /${data.citySlug}/`, ``]
     : [];
+  const whatsapp = data.phone.replace(/\D/g, "");
+  const riga = data.signedUpAt.toLocaleString("en-GB", {
+    timeZone: "Europe/Riga", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+  });
 
   await resend.emails.send({
     from: FROM_ADDRESS,
     to: OWNER_EMAIL,
     replyTo: data.email,
     subject: data.isNewCity
-      ? `🗺️ NEW CITY signup — ${data.companyName} (${data.city}, ${data.country})`
-      : `New operator signup — ${data.companyName} (${data.city})`,
+      ? `🗺️ NEW CITY signup — ${data.contactName} (${data.city}, ${data.country})`
+      : `New operator signup — ${data.contactName} (${data.city}, ${data.country})`,
     text: [
-      `${data.contactName} signed up and started setup.`,
+      `${data.contactName} registered and started setup.`,
+      `Company name, office and cars come next — you get a "Rental went live" email with everything once they finish.`,
       ``,
       ...newCityWarning,
-      `Company: ${data.companyName}`,
-      `City: ${data.city}, ${data.country}`,
+      `CONTACT`,
+      `Name: ${data.contactName}`,
       `Email: ${data.email}`,
       `Phone: ${data.phone}`,
-      ...(data.listingUrl ? [`Listing: ${data.listingUrl}`] : []),
+      ...(whatsapp.length >= 8 ? [`WhatsApp: https://wa.me/${whatsapp}`] : []),
+      `Registered: ${riga} (Riga time)`,
       ``,
+      `LOCATION`,
+      `City: ${data.city}`,
+      `Country: ${data.country}`,
+      `Listings in this city: ${data.cityListings}`,
+      `Live rentals with bookable cars here: ${data.cityLiveRentals}`,
+      ``,
+      `POSSIBLE EXISTING LISTING`,
+      ...(data.possibleListings.length
+        ? data.possibleListings.map((l) => `• ${l.name}${l.claimed ? " (already claimed)" : ""}: ${l.url}`)
+        : [`None found with the same email or website.`]),
+      ``,
+      `Pipeline: ${data.adminUrl}`,
+    ].join("\n"),
+  });
+}
+
+export type SetupCompleteData = {
+  brandName: string;
+  legalName: string | null;
+  description: string | null;
+  contactPerson: string | null;
+  email: string | null;
+  phone: string | null;
+  website: string | null;
+  city: string;
+  country: string;
+  fleetSize: string | null;
+  software: string | null;
+  office: { address: string; hours: string; pickup: string } | null;
+  pickupPlaces: string[];
+  payment: string | null;
+  deposit: string | null;
+  fullInsurance: string | null;
+  cars: string[];
+  listingUrl: string;
+  adminUrl: string;
+};
+
+/**
+ * Notifies the site owner when an operator finishes setup and goes live,
+ * with everything they entered during onboarding.
+ */
+export async function sendSetupCompleteNotification(data: SetupCompleteData) {
+  const resend = getResend();
+  if (!resend) return;
+
+  const line = (label: string, value: string | null | undefined) => `${label}: ${value || "—"}`;
+
+  await resend.emails.send({
+    from: FROM_ADDRESS,
+    to: OWNER_EMAIL,
+    ...(data.email ? { replyTo: data.email } : {}),
+    subject: `Rental went live — ${data.brandName} (${data.city}, ${data.country})`,
+    text: [
+      `${data.brandName} finished setup and is now live.`,
+      ``,
+      `COMPANY`,
+      line("Brand name", data.brandName),
+      line("Legal name", data.legalName),
+      line("Contact person", data.contactPerson),
+      line("Phone", data.phone),
+      line("Email", data.email),
+      line("Website", data.website),
+      line("City", `${data.city}, ${data.country}`),
+      line("Fleet size", data.fleetSize),
+      line("Management software", data.software),
+      line("Description", data.description),
+      ``,
+      `OFFICE`,
+      line("Address", data.office?.address),
+      line("Hours", data.office?.hours),
+      line("Office pickup", data.office?.pickup),
+      ``,
+      `PICKUP AND DELIVERY`,
+      ...(data.pickupPlaces.length ? data.pickupPlaces.map((p) => `• ${p}`) : ["—"]),
+      ``,
+      `PAYMENT`,
+      line("Rental paid by", data.payment),
+      line("Deposit taken by", data.deposit),
+      line("Full insurance", data.fullInsurance),
+      ``,
+      `CARS (${data.cars.length})`,
+      ...(data.cars.length ? data.cars.map((c) => `• ${c}`) : ["—"]),
+      ``,
+      `Listing: ${data.listingUrl}`,
       `Pipeline: ${data.adminUrl}`,
     ].join("\n"),
   });

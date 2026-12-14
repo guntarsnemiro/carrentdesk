@@ -16,6 +16,13 @@ export type BookingNotice = {
   flight: string | null;
   request: string | null;
   rentalTotal: number;
+  /** What the rental total is made of: car, insurance, extras, fees. */
+  priceLines?: { label: string; amount: number }[];
+  insurance?: string | null;
+  driverAge?: number | null;
+  driverLicence?: string | null;
+  /** "ID card AB123456" or "Passport AB123456". */
+  idDocument?: string | null;
   deposit: number | null;
   fee: number;
   cancelUrl: string;
@@ -49,6 +56,23 @@ function tripLines(notice: BookingNotice, places: boolean): string[] {
   ].filter((line): line is string => Boolean(line));
 }
 
+function priceLines(notice: BookingNotice): string[] {
+  const rows = notice.priceLines ?? [];
+  if (rows.length < 2) return [];
+  return rows.map((row) => `  ${row.label}: ${formatEur(row.amount)}`);
+}
+
+function driverLines(notice: BookingNotice): string[] {
+  return [
+    `Customer: ${notice.customerName}`,
+    notice.driverAge != null ? `Driver age: ${notice.driverAge}` : null,
+    notice.driverLicence ? `Driving licence: ${notice.driverLicence}` : null,
+    notice.idDocument ? notice.idDocument : null,
+    `Phone: ${notice.customerPhone}`,
+    notice.customerEmail ? `Email: ${notice.customerEmail}` : null,
+  ].filter((line): line is string => Boolean(line));
+}
+
 /** Customer confirmation. Includes the confirmation fee and the cancel link. */
 export function customerConfirmedCopy(notice: BookingNotice): NoticeLetter {
   const phone = notice.companyPhone ? ` Phone: ${notice.companyPhone}.` : "";
@@ -57,11 +81,13 @@ export function customerConfirmedCopy(notice: BookingNotice): NoticeLetter {
     notice.supplierNumber ? `Booking number: ${notice.supplierNumber}` : null,
     ``,
     ...tripLines(notice, true),
+    notice.insurance ? `Insurance: ${notice.insurance}` : null,
     notice.request ? `Your request: ${notice.request}` : null,
     ``,
     `Paid now: ${formatEur(notice.fee)}`,
     `This is the confirmation fee. It is not a deposit and it is not the rental.`,
     `Pay at pickup: ${formatEur(notice.rentalTotal)} to ${notice.companyName}.`,
+    ...priceLines(notice),
     depositSentence(notice.deposit),
     ``,
     `To cancel, open this link. The confirmation fee is not returned:`,
@@ -90,13 +116,13 @@ export function rentalConfirmedCopy(notice: BookingNotice): NoticeLetter {
     notice.plate ? `Plate: ${notice.plate}` : null,
     ``,
     ...tripLines(notice, true),
+    notice.insurance ? `Insurance: ${notice.insurance}` : null,
     notice.request ? `Request: ${notice.request}` : null,
     ``,
-    `Customer: ${notice.customerName}`,
-    `Phone: ${notice.customerPhone}`,
-    notice.customerEmail ? `Email: ${notice.customerEmail}` : null,
+    ...driverLines(notice),
     ``,
     `Collect at pickup: ${formatEur(notice.rentalTotal)}`,
+    ...priceLines(notice),
     depositSentence(notice.deposit),
     ``,
     notice.officeUrl ? `Open the booking:` : null,
