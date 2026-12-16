@@ -5,6 +5,7 @@ import {
   customerConfirmedCopy,
   rentalCancelledCopy,
   rentalConfirmedCopy,
+  refundPendingCopy,
   type BookingNotice,
 } from "./notice-copy";
 
@@ -86,4 +87,11 @@ test("the customer is told when the fee stays and when it is refunded", () => {
   assert.match(kept.text, /€19/);
   assert.match(kept.text, /not returned/);
   assert.match(refunded.text, /refunded to your card/);
+});
+
+test("a held refund alerts CarRentDesk with the customer's contact details", () => {
+  const letter = refundPendingCopy({ ...notice, customerCancelled: false });
+  assert.match(letter.subject, /Refund to approve/);
+  assert.match(letter.text, /waiting for your approval in Stripe/);
+  assert.match(letter.text, /Ada Driver/);
 });

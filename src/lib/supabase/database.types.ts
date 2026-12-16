@@ -1782,6 +1782,7 @@ export type Database = {
           service_date: string | null
           service_next: string | null
           status: Database["public"]["Enums"]["vehicle_status"]
+          transmission: string | null
           updated_at: string
           vin: string | null
           year: number
@@ -1828,6 +1829,7 @@ export type Database = {
           service_date?: string | null
           service_next?: string | null
           status?: Database["public"]["Enums"]["vehicle_status"]
+          transmission?: string | null
           updated_at?: string
           vin?: string | null
           year: number
@@ -1873,6 +1875,7 @@ export type Database = {
           service_date?: string | null
           service_next?: string | null
           status?: Database["public"]["Enums"]["vehicle_status"]
+          transmission?: string | null
           updated_at?: string
           vin?: string | null
           year?: number

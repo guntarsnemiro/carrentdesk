@@ -20,6 +20,7 @@ interface Vehicle {
   make: string; model: string; year: number; plate: string | null; color: string | null;
   category: VehicleCategory; status: VehicleStatus;
   fuel: VehicleFuel | null; seats: number | null;
+  transmission?: string | null;
   vin: string | null; registration_number: string | null;
   odometer_km: number | null;
   gov_inspection_date: string | null; gov_inspection_next: string | null;
@@ -80,6 +81,7 @@ export function VehicleForm({ companyId, vehicle, lastOdoReading }: Props) {
     status:   (vehicle?.status   ?? "available") as VehicleStatus,
     fuel:     (vehicle?.fuel     ?? "") as VehicleFuel | "",
     seats:    vehicle?.seats != null ? String(vehicle.seats) : "",
+    transmission: vehicle?.transmission ?? "",
     vin:                    vehicle?.vin ?? "",
     registration_number:    vehicle?.registration_number ?? "",
     odometer_km:            vehicle?.odometer_km != null ? String(vehicle.odometer_km) : "",
@@ -134,6 +136,7 @@ export function VehicleForm({ companyId, vehicle, lastOdoReading }: Props) {
       status:                 form.status,
       fuel:                   (form.fuel || null) as VehicleFuel | null,
       seats:                  form.seats ? parseInt(form.seats, 10) : null,
+      transmission:           form.transmission || null,
       vin:                    form.vin.trim()                   || null,
       registration_number:    form.registration_number.trim()  || null,
       odometer_km:            form.odometer_km ? parseInt(form.odometer_km, 10) : null,
@@ -239,7 +242,16 @@ export function VehicleForm({ companyId, vehicle, lastOdoReading }: Props) {
             <Field label="Seats *"><input name="seats" type="number" required min={1} max={20} value={form.seats} onChange={set} placeholder="5" className={inp} /></Field>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <div>
+            <Field label="Gearbox *">
+              <select name="transmission" required value={form.transmission} onChange={set} className={inp}>
+                <option value="">Select…</option>
+                <option value="automatic">Automatic</option>
+                <option value="manual">Manual</option>
+              </select>
+            </Field>
+          </div>
           <div>
             <Field label="Category">
               <select name="category" value={form.category} onChange={set} className={inp}>

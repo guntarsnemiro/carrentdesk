@@ -288,6 +288,8 @@ const VALID_CATEGORIES = [
   "economy", "compact", "midsize", "suv", "van", "electric", "cargo", "luxury", "other",
 ] as const;
 type VehicleCategory = typeof VALID_CATEGORIES[number];
+const VALID_FUELS = ["petrol", "diesel", "hybrid", "electric", "lpg"] as const;
+type VehicleFuel = typeof VALID_FUELS[number];
 
 async function saveCar(
   db: Db,
@@ -303,11 +305,17 @@ async function saveCar(
     ? (categoryRaw as VehicleCategory)
     : "economy";
   const alwaysAvailable = body.alwaysAvailable === true;
+  const transmission = body.transmission === "automatic" || body.transmission === "manual" ? body.transmission : null;
+  const fuel = VALID_FUELS.includes(body.fuel as VehicleFuel) ? (body.fuel as VehicleFuel) : null;
+  const seats = Number(body.seats);
 
   if (make.length < 1 || model.length < 1) throw new Error("Enter the make and model.");
   if (!Number.isInteger(year) || year < 1980 || year > new Date().getFullYear() + 1) {
     throw new Error("Enter the car year.");
   }
+  if (!transmission) throw new Error("Choose automatic or manual gearbox.");
+  if (!fuel) throw new Error("Choose the fuel type.");
+  if (!Number.isInteger(seats) || seats < 1 || seats > 20) throw new Error("Enter the number of seats.");
   // plate is optional — no minimum length check
 
   const rate1 = money(body.rate1Day, "Daily price", true);
@@ -339,6 +347,9 @@ async function saveCar(
       year,
       plate: plate || null,
       category,
+      transmission,
+      fuel,
+      seats,
       bookable: true,
       status: "available",
       rate_1_day: rate1,

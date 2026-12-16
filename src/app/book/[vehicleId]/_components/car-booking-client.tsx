@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { carTitle, categoryLabel, fuelLabel, type PublicBookableCar } from "@/lib/booking/public-types";
+import { carTitle, categoryLabel, fuelLabel, transmissionLabel, type PublicBookableCar } from "@/lib/booking/public-types";
 import { formatEur } from "@/lib/booking/money";
 import { formatDateTimeLabel } from "@/lib/booking/dates";
 import { fuelPolicyLabel, type PublicOffer } from "@/lib/booking/offer";
@@ -52,6 +52,7 @@ export function CarBookingClient({
   const bits = [
     car.year ? String(car.year) : null,
     car.seats ? `${car.seats} seats` : null,
+    transmissionLabel(car.transmission),
     fuelLabel(car.fuel),
     categoryLabel(car.category),
   ].filter(Boolean);

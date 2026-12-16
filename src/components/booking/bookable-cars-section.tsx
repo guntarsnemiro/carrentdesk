@@ -35,6 +35,7 @@ export function BookableCarsSection({ citySlug, companySlug, timeZone }: Props) 
   const urlPickupTime = searchParams.get("pickupTime") ?? "";
   const urlReturnTime = searchParams.get("returnTime") ?? "";
   const typeParam = searchParams.get("type") ?? undefined;
+  const automaticOnly = searchParams.get("gear") === "automatic";
 
   const [defaults] = useState(() => {
     const pickup = defaultPickupYmd();
@@ -147,10 +148,20 @@ export function BookableCarsSection({ citySlug, companySlug, timeZone }: Props) 
     }
   }
 
+  function setAutomaticOnly(on: boolean) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (on) params.set("gear", "automatic");
+    else params.delete("gear");
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
+
   const cars = useMemo(() => {
     const list = result?.cars ?? [];
-    return list.filter((car) => matchesPublicType(car, typeParam));
-  }, [result, typeParam]);
+    return list.filter(
+      (car) => matchesPublicType(car, typeParam) && (!automaticOnly || car.transmission === "automatic"),
+    );
+  }, [result, typeParam, automaticOnly]);
 
   const typeLabel = VEHICLE_TYPES.find((v) => v.key === typeParam)?.label;
   const validApplied = isValidDateTimeRange(
@@ -205,13 +216,24 @@ export function BookableCarsSection({ citySlug, companySlug, timeZone }: Props) 
 
       {!loading && !error && result && (
         <>
-          <p className="text-sm text-neutral-600">
-            {cars.length === 0
-              ? typeLabel
-                ? `No ${typeLabel.toLowerCase()} cars free ${formatDateRange(appliedPickup, appliedReturn)}.`
-                : `No cars free ${formatDateRange(appliedPickup, appliedReturn)}.`
-              : `${cars.length} ${cars.length === 1 ? "car" : "cars"} · ${formatDateRange(appliedPickup, appliedReturn)} · ${appliedPickupTime}–${appliedReturnTime} · ${result.days} ${result.days === 1 ? "day" : "days"}`}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-neutral-600">
+              {cars.length === 0
+                ? typeLabel
+                  ? `No ${typeLabel.toLowerCase()} ${automaticOnly ? "automatic " : ""}cars free ${formatDateRange(appliedPickup, appliedReturn)}.`
+                  : `No ${automaticOnly ? "automatic " : ""}cars free ${formatDateRange(appliedPickup, appliedReturn)}.`
+                : `${cars.length} ${cars.length === 1 ? "car" : "cars"} · ${formatDateRange(appliedPickup, appliedReturn)} · ${appliedPickupTime}–${appliedReturnTime} · ${result.days} ${result.days === 1 ? "day" : "days"}`}
+            </p>
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-neutral-700">
+              <input
+                type="checkbox"
+                checked={automaticOnly}
+                onChange={(e) => setAutomaticOnly(e.target.checked)}
+                className="size-4 accent-brand-700"
+              />
+              Automatic only
+            </label>
+          </div>
           {result.minNoticeHours != null && (
             <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-100">
               More cars are available with a pickup at least {result.minNoticeHours} hours from now.
@@ -235,7 +257,7 @@ export function BookableCarsSection({ citySlug, companySlug, timeZone }: Props) 
           ) : (
             <div className="rounded-2xl border border-dashed border-border bg-surface-soft p-8 text-center">
               <p className="text-sm text-neutral-600">
-                Try other dates{typeLabel ? " or another car type" : ""}. Other local rentals are listed below — you can still contact them directly.
+                Try other dates{typeLabel ? " or another car type" : ""}{automaticOnly ? " or include manual cars" : ""}. Other local rentals are listed below — you can still contact them directly.
               </p>
             </div>
           )}

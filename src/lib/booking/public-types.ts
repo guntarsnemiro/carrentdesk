@@ -9,6 +9,7 @@ export type PublicBookableCar = {
   year: number | null;
   seats: number | null;
   fuel: string | null;
+  transmission: string | null;
   category: string;
   photoUrls: string[];
   depositBasic: number | null;
@@ -54,6 +55,12 @@ export function matchesPublicType(
 export function fuelLabel(fuel: string | null): string | null {
   if (!fuel) return null;
   return fuel.charAt(0).toUpperCase() + fuel.slice(1);
+}
+
+export function transmissionLabel(transmission: string | null): string | null {
+  if (transmission === "automatic") return "Automatic";
+  if (transmission === "manual") return "Manual";
+  return null;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {

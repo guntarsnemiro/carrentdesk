@@ -64,7 +64,7 @@ export default async function BookingConfirmedPage({
   const db = createServiceRoleClient();
   const { data: booking } = await db
     .from("bookings")
-    .select("id, status, start_at, end_at, rental_total, platform_fee, pickup_location, return_location, company_id, vehicle_id, external_status, external_number")
+    .select("id, status, start_at, end_at, rental_total, platform_fee, fee_refunded_at, pickup_location, return_location, company_id, vehicle_id, external_status, external_number")
     .eq("stripe_session_id", sessionId)
     .maybeSingle();
 
@@ -94,8 +94,10 @@ export default async function BookingConfirmedPage({
     return (
       <Shell title="Booking not confirmed">
         <p>
-          Sorry, {company?.name ?? "the rental company"} could not confirm {title} for your dates. The confirmation fee of{" "}
-          {formatEur(Number(booking.platform_fee ?? 0))} is refunded to your card. You will get an email about it too.
+          Sorry, {company?.name ?? "the rental company"} could not confirm {title} for your dates.{" "}
+          {booking.fee_refunded_at
+            ? `The confirmation fee of ${formatEur(Number(booking.platform_fee ?? 0))} is refunded to your card. You will get an email about it too.`
+            : `We will email you shortly about your confirmation fee of ${formatEur(Number(booking.platform_fee ?? 0))}.`}
         </p>
         {company && (
           <p className="mt-6">

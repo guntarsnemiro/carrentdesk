@@ -27,6 +27,7 @@ export const CAR_CATEGORIES = [
   "economy", "compact", "midsize", "suv", "van", "luxury", "electric", "cargo", "other",
 ] as const;
 export const CAR_FUELS = ["petrol", "diesel", "hybrid", "electric", "lpg"] as const;
+export const CAR_TRANSMISSIONS = ["automatic", "manual"] as const;
 
 export type DraftCar = {
   make: string;
@@ -35,6 +36,7 @@ export type DraftCar = {
   category: (typeof CAR_CATEGORIES)[number];
   fuel: (typeof CAR_FUELS)[number] | null;
   seats: number | null;
+  transmission: (typeof CAR_TRANSMISSIONS)[number] | null;
   dailyPrice: number | null;
   weeklyPrice: number | null;
   monthlyPrice: number | null;
@@ -385,7 +387,7 @@ const SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["make", "model", "year", "category", "fuel", "seats", "dailyPrice", "weeklyPrice", "monthlyPrice", "deposit", "currency", "imageIds"],
+        required: ["make", "model", "year", "category", "fuel", "seats", "transmission", "dailyPrice", "weeklyPrice", "monthlyPrice", "deposit", "currency", "imageIds"],
         properties: {
           make: { type: "string" },
           model: { type: "string" },
@@ -393,6 +395,7 @@ const SCHEMA = {
           category: { type: "string", enum: [...CAR_CATEGORIES] },
           fuel: { type: ["string", "null"], enum: [...CAR_FUELS, null] },
           seats: nullable("integer"),
+          transmission: { type: ["string", "null"], enum: [...CAR_TRANSMISSIONS, null] },
           dailyPrice: nullable("number"),
           weeklyPrice: nullable("number"),
           monthlyPrice: nullable("number"),
@@ -423,6 +426,7 @@ Rules:
   deposit = the security deposit for that car (or the general deposit if one applies to all cars).
   currency = ISO code of the prices (e.g. EUR).
   category: economy (small city cars), compact, midsize (sedans/estates), suv, van (7-9 seat passenger), luxury (premium/sports), electric, cargo, other.
+  transmission = "automatic" or "manual" only if the site states it for that car (e.g. "Automatic", "AT", "DSG", "Manual", "MT", "6-speed manual"); electric cars are automatic; otherwise null.
   imageIds = ids of the images that show THIS car (match by alt text, file name or position). Max 4. Empty if none match.
 - notes: short English notes on anything important that was unclear or missing (e.g. "No deposit amounts stated").`;
 
@@ -506,6 +510,7 @@ export async function draftFromWebsite(rawUrl: string): Promise<WebsiteDraft> {
       category: CAR_CATEGORIES.includes(c.category) ? c.category : "other",
       fuel: c.fuel && CAR_FUELS.includes(c.fuel) ? c.fuel : null,
       seats: c.seats && c.seats > 0 && c.seats < 30 ? c.seats : null,
+      transmission: c.transmission && CAR_TRANSMISSIONS.includes(c.transmission) ? c.transmission : c.fuel === "electric" ? "automatic" : null,
       dailyPrice: positive(c.dailyPrice),
       weeklyPrice: positive(c.weeklyPrice),
       monthlyPrice: positive(c.monthlyPrice),

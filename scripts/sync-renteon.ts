@@ -19,7 +19,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 import { getCityBySlug } from "../src/lib/cities";
-import { acrissCategory, acrissFuel, listingName, type ListingCategory } from "../src/lib/renteon/acriss";
+import { acrissAutomatic, acrissCategory, acrissFuel, listingName, type ListingCategory } from "../src/lib/renteon/acriss";
 import { getProviderSetup, searchAvailability } from "../src/lib/renteon/client";
 import { toOfficeLocal } from "../src/lib/renteon/local-time";
 import { renteonProvider, type RenteonCityMap, type RenteonProviderConfig } from "../src/lib/renteon/providers";
@@ -195,6 +195,7 @@ async function upsertCars(companyId: string, rows: RenteonAvailability[], bookab
       category,
       fuel: acrissFuel(row.CarCategory),
       seats: row.PassengerCapacity ?? null,
+      transmission: acrissAutomatic(row.CarCategory) ? "automatic" : "manual",
       bookable,
       status: "available",
       always_available: true,

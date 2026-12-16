@@ -858,6 +858,9 @@ type CarFormState = {
   model: string;
   year: string;
   plate: string;
+  transmission: "" | "automatic" | "manual";
+  fuel: string;
+  seats: string;
   alwaysAvailable: boolean;
   rate1Day: string;
   rateWeekly: string;
@@ -874,6 +877,9 @@ function emptyCarForm(): CarFormState {
     model: "",
     year: "",
     plate: "",
+    transmission: "",
+    fuel: "",
+    seats: "5",
     alwaysAvailable: false,
     rate1Day: "",
     rateWeekly: "",
@@ -929,6 +935,9 @@ function StepCar({
         model: form.model,
         year: Number(form.year),
         plate: form.plate,
+        transmission: form.transmission,
+        fuel: form.fuel,
+        seats: Number(form.seats),
         alwaysAvailable: form.alwaysAvailable,
         rate1Day: Number(form.rate1Day),
         rateWeekly: form.rateWeekly ? Number(form.rateWeekly) : null,
@@ -1069,6 +1078,50 @@ function StepCar({
                 placeholder="AA-0000"
               />
               <p className="mt-0.5 text-xs text-neutral-400">Not shown to customers.</p>
+            </div>
+          </div>
+
+          {/* Gearbox / Fuel / Seats */}
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <Label>Gearbox <span className="text-red-500">*</span></Label>
+              <select
+                value={form.transmission}
+                onChange={(e) => field("transmission", e.target.value as CarFormState["transmission"])}
+                required
+                className="mt-1 block w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+              >
+                <option value="">Select…</option>
+                <option value="automatic">Automatic</option>
+                <option value="manual">Manual</option>
+              </select>
+            </div>
+            <div>
+              <Label>Fuel <span className="text-red-500">*</span></Label>
+              <select
+                value={form.fuel}
+                onChange={(e) => field("fuel", e.target.value)}
+                required
+                className="mt-1 block w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+              >
+                <option value="">Select…</option>
+                <option value="petrol">Petrol</option>
+                <option value="diesel">Diesel</option>
+                <option value="hybrid">Hybrid</option>
+                <option value="electric">Electric</option>
+                <option value="lpg">LPG</option>
+              </select>
+            </div>
+            <div>
+              <Label>Seats <span className="text-red-500">*</span></Label>
+              <Input
+                type="number"
+                value={form.seats}
+                onChange={(e) => field("seats", e.target.value)}
+                min="1"
+                max="20"
+                required
+              />
             </div>
           </div>
 

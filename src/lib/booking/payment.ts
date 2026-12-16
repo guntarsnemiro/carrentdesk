@@ -99,7 +99,14 @@ export class FeeRefundError extends Error {
  * Refund the whole confirmation fee. The rental was never charged.
  * Returns "unpaid" when there is no card payment to return.
  */
-export async function refundPaidConfirmationFee(bookingId: string): Promise<"refunded" | "already" | "unpaid"> {
+export type FeeRefundResult = "refunded" | "already" | "unpaid" | "awaiting_approval";
+
+/**
+ * "awaiting_approval": the Stripe account holds API refunds for a human to approve
+ * in the Dashboard, so CarRentDesk can offer the customer another rental first.
+ * The refund is recorded later from the charge.refunded webhook.
+ */
+export async function refundPaidConfirmationFee(bookingId: string): Promise<FeeRefundResult> {
   const db = createServiceRoleClient();
   const { data: booking, error } = await db
     .from("bookings")
@@ -134,6 +141,7 @@ export async function refundPaidConfirmationFee(bookingId: string): Promise<"ref
   } catch (err) {
     if (err instanceof FeeRefundError) throw err;
     const code = err && typeof err === "object" && "code" in err ? String(err.code) : "";
+    if (code === "approval_required") return "awaiting_approval";
     if (code !== "charge_already_refunded") {
       console.error("[fee refund]", err);
       throw new FeeRefundError("Stripe could not refund the confirmation fee.");
@@ -147,6 +155,42 @@ export async function refundPaidConfirmationFee(bookingId: string): Promise<"ref
     .eq("id", bookingId);
   if (updateError) throw updateError;
   return "refunded";
+}
+
+/**
+ * Record a confirmation-fee refund that Stripe completed on its own (an approved
+ * refund request). Only cancelled bookings are updated: a refund made while the
+ * booking is still open belongs to refundPaidConfirmationFee, which records it itself.
+ * Returns the booking id when this call recorded the refund.
+ */
+export async function recordStripeFeeRefund(paymentIntentId: string, amountRefunded: number): Promise<string | null> {
+  const stripe = getStripe();
+  if (!stripe) return null;
+  const sessions = await stripe.checkout.sessions.list({ payment_intent: paymentIntentId, limit: 1 });
+  const session = sessions.data[0];
+  const bookingId = session?.metadata?.booking_id;
+  if (!session || !bookingId) return null;
+
+  const db = createServiceRoleClient();
+  const { data: booking, error } = await db
+    .from("bookings")
+    .select("id, platform_fee, stripe_session_id")
+    .eq("id", bookingId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!booking || booking.stripe_session_id !== session.id || booking.platform_fee == null) return null;
+  if (amountRefunded < feeCents(Number(booking.platform_fee))) return null;
+
+  const now = new Date().toISOString();
+  const { data: updated, error: updateError } = await db
+    .from("bookings")
+    .update({ fee_refunded_at: now, updated_at: now })
+    .eq("id", bookingId)
+    .eq("status", "cancelled")
+    .is("fee_refunded_at", null)
+    .select("id");
+  if (updateError) throw updateError;
+  return updated && updated.length > 0 ? bookingId : null;
 }
 
 /** Drop an unpaid hold so the car is free. Leaves a confirmed booking alone. */

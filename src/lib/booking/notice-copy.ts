@@ -187,6 +187,37 @@ export function supplierFailedCopy(notice: BookingNotice): NoticeLetter {
   };
 }
 
+/**
+ * Internal alert when a rental-side cancellation left the fee refund waiting for
+ * approval in Stripe. The customer has not been told yet.
+ */
+export function refundPendingCopy(notice: BookingNotice): NoticeLetter {
+  const lines = [
+    notice.supplierFailed
+      ? `${notice.companyName}'s booking system refused a paid booking.`
+      : `${notice.companyName} cancelled a paid booking.`,
+    `The ${formatEur(notice.fee)} refund is waiting for your approval in Stripe. The customer has not been told yet.`,
+    ``,
+    `Car: ${notice.carOffice}`,
+    `Customer: ${notice.customerName}`,
+    `Phone: ${notice.customerPhone}`,
+    notice.customerEmail ? `Email: ${notice.customerEmail}` : null,
+    ``,
+    ...tripLines(notice, true),
+    notice.supplierError ? `` : null,
+    notice.supplierError ? `Supplier error: ${notice.supplierError}` : null,
+    ``,
+    `Found another car for them? Reject the refund request in Stripe and contact the customer.`,
+    `Otherwise approve it: the customer is then emailed that the fee is refunded.`,
+    ``,
+    `— CarRentDesk`,
+  ].filter((line): line is string => line !== null);
+  return {
+    subject: `Refund to approve — ${notice.companyName} — ${notice.pickup}`,
+    text: lines.join("\n"),
+  };
+}
+
 /** Rental cancellation notice. No confirmation fee and no amount charged by CarRentDesk. */
 export function rentalCancelledCopy(notice: BookingNotice): NoticeLetter {
   const lines = [

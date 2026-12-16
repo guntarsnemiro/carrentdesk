@@ -1,6 +1,6 @@
 import "server-only";
 import { FeeRefundError, refundPaidConfirmationFee } from "@/lib/booking/payment";
-import { notifyBookingCancelled } from "@/lib/booking/notices";
+import { notifyBookingCancelled, notifyRefundAwaitingApproval } from "@/lib/booking/notices";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { cancelRenteonBooking } from "@/lib/renteon/booking";
 
@@ -15,7 +15,10 @@ export function rentalRefundsFee(reason: CancelReason): boolean {
  * Cancel one online or office booking. Rental reasons refund a paid confirmation
  * fee before the booking is marked cancelled. Customer cancellations keep the fee.
  */
-export async function cancelOnlineBooking(bookingId: string, reason: CancelReason): Promise<{ refunded: boolean }> {
+export async function cancelOnlineBooking(
+  bookingId: string,
+  reason: CancelReason,
+): Promise<{ refunded: boolean; refundPending: boolean }> {
   const db = createServiceRoleClient();
   const { data: booking, error } = await db
     .from("bookings")
@@ -26,10 +29,12 @@ export async function cancelOnlineBooking(bookingId: string, reason: CancelReaso
   if (!booking) throw new Error("Booking not found.");
 
   let refunded = Boolean(booking.fee_refunded_at);
+  let refundPending = false;
   if (rentalRefundsFee(reason) && booking.fee_paid_at && !booking.fee_refunded_at) {
     try {
       const result = await refundPaidConfirmationFee(booking.id);
       refunded = result === "refunded" || result === "already";
+      refundPending = result === "awaiting_approval";
     } catch (err) {
       if (err instanceof FeeRefundError) throw err;
       throw new FeeRefundError("Stripe could not refund the confirmation fee.");
@@ -51,6 +56,8 @@ export async function cancelOnlineBooking(bookingId: string, reason: CancelReaso
   }
 
   await cancelRenteonBooking(booking.id, reason === "customer" ? "Cancelled by the customer" : "Cancelled via CarRentDesk");
-  await notifyBookingCancelled(booking.id);
-  return { refunded };
+  // A held refund: the rental and CarRentDesk hear now; the customer hears once the refund is approved.
+  if (refundPending) await notifyRefundAwaitingApproval(booking.id);
+  else await notifyBookingCancelled(booking.id);
+  return { refunded, refundPending };
 }

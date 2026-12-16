@@ -19,6 +19,7 @@ import {
   assertPublicUrl,
   CAR_CATEGORIES,
   CAR_FUELS,
+  CAR_TRANSMISSIONS,
   WebsiteImportError,
   type DraftCar,
   type PaidOption,
@@ -87,6 +88,7 @@ export function sanitizeDraft(raw: unknown): WebsiteDraft {
       category: CAR_CATEGORIES.find((k) => k === car.category) ?? "other",
       fuel: CAR_FUELS.find((k) => k === car.fuel) ?? null,
       seats: int(car.seats),
+      transmission: CAR_TRANSMISSIONS.find((k) => k === car.transmission) ?? null,
       dailyPrice: num(car.dailyPrice),
       weeklyPrice: num(car.weeklyPrice),
       monthlyPrice: num(car.monthlyPrice),
@@ -313,7 +315,7 @@ export async function applyWebsiteDraft(
   // Cars
   const { data: existingCars } = await db
     .from("vehicles")
-    .select("id, make, model, rate_1_day, rate_weekly, rate_monthly, deposit_basic, photo_urls")
+    .select("id, make, model, transmission, rate_1_day, rate_weekly, rate_monthly, deposit_basic, photo_urls")
     .eq("company_id", company.id)
     .neq("status", "retired");
   const fleet = new Map<string, NonNullable<typeof existingCars>>();
@@ -326,6 +328,7 @@ export async function applyWebsiteDraft(
   let carsUpdated = 0;
   let photosAdded = 0;
   let noYear = 0;
+  let noGearbox = 0;
   const skipped: string[] = [];
 
   for (const car of draft.cars) {
@@ -353,6 +356,7 @@ export async function applyWebsiteDraft(
           rate_weekly: v.rate_weekly ?? car.weeklyPrice,
           rate_monthly: v.rate_monthly ?? car.monthlyPrice,
           deposit_basic: v.deposit_basic ?? car.deposit,
+          transmission: v.transmission ?? car.transmission,
           ...((v.photo_urls?.length ?? 0) === 0 ? { photo_urls: photoUrls } : {}),
           bookable: true,
           updated_at: new Date().toISOString(),
@@ -385,6 +389,7 @@ export async function applyWebsiteDraft(
       category: car.category,
       fuel: car.fuel,
       seats: car.seats,
+      transmission: car.transmission,
       bookable: true,
       status: "available",
       rate_1_day: car.dailyPrice,
@@ -400,7 +405,7 @@ export async function applyWebsiteDraft(
     });
     if (error) { skipped.push(`${label} (could not be saved)`); continue; }
     fleet.set(key, [{
-      id: vehicleId, make: car.make, model: car.model, rate_1_day: car.dailyPrice,
+      id: vehicleId, make: car.make, model: car.model, transmission: car.transmission, rate_1_day: car.dailyPrice,
       rate_weekly: car.weeklyPrice, rate_monthly: car.monthlyPrice, deposit_basic: car.deposit, photo_urls: photoUrls,
     }]);
     carsAdded += 1;
@@ -408,6 +413,12 @@ export async function applyWebsiteDraft(
     if (photoUrls.length === 0) warnings.push(`${label}: no photo found — add one in your fleet.`);
     if (car.deposit == null) warnings.push(`${label}: no deposit on the website — add it in your fleet.`);
     if (!car.year) noYear += 1;
+    if (!car.transmission) noGearbox += 1;
+  }
+  if (noGearbox > 0) {
+    warnings.push(
+      `Automatic or manual wasn't on the website for ${noGearbox} ${noGearbox === 1 ? "car" : "cars"} — please set the gearbox in your fleet.`,
+    );
   }
   if (noYear > 0) {
     warnings.push(

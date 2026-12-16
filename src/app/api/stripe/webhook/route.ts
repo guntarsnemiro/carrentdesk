@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
-import { applyPaidSession, releaseUnpaidHold } from "@/lib/booking/payment";
+import { notifyBookingCancelled } from "@/lib/booking/notices";
+import { applyPaidSession, recordStripeFeeRefund, releaseUnpaidHold } from "@/lib/booking/payment";
 import { getStripe } from "@/lib/stripe";
 
 export const runtime = "nodejs";
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
  * Stripe → POST /api/stripe/webhook
  * Confirms the booking only after checkout.session.completed with a paid fee.
  * An expired Checkout session cancels the unpaid hold.
+ * charge.refunded records a fee refund approved in the Stripe Dashboard and tells the customer.
  */
 export async function POST(request: Request) {
   const stripe = getStripe();
@@ -48,6 +50,13 @@ export async function POST(request: Request) {
       const session = event.data.object as Stripe.Checkout.Session;
       const bookingId = session.metadata?.booking_id;
       if (bookingId) await releaseUnpaidHold(bookingId);
+    } else if (event.type === "charge.refunded") {
+      const charge = event.data.object as Stripe.Charge;
+      const paymentIntentId = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+      if (paymentIntentId) {
+        const bookingId = await recordStripeFeeRefund(paymentIntentId, charge.amount_refunded);
+        if (bookingId) await notifyBookingCancelled(bookingId, { customerOnly: true });
+      }
     }
   } catch (err) {
     console.error("[stripe/webhook]", event.type, err);

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { carTitle, fuelLabel, type PublicBookableCar } from "@/lib/booking/public-types";
+import { carTitle, fuelLabel, transmissionLabel, type PublicBookableCar } from "@/lib/booking/public-types";
 import { formatEur } from "@/lib/booking/money";
 
 type Props = {
@@ -56,6 +56,7 @@ export function BookableCarCard({
   const bits = [
     car.year ? String(car.year) : null,
     car.seats ? `${car.seats} seats` : null,
+    transmissionLabel(car.transmission),
     fuelLabel(car.fuel),
   ].filter(Boolean);
   const dayLabel = `${car.days} ${car.days === 1 ? "day" : "days"}`;

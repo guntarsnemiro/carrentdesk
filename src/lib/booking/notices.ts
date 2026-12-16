@@ -8,6 +8,7 @@ import {
   customerConfirmedCopy,
   rentalCancelledCopy,
   rentalConfirmedCopy,
+  refundPendingCopy,
   supplierFailedCopy,
   type BookingNotice,
 } from "@/lib/booking/notice-copy";
@@ -195,8 +196,38 @@ export async function notifyBookingConfirmed(bookingId: string): Promise<void> {
   }
 }
 
-/** Email both sides once after a paid online booking is cancelled. */
-export async function notifyBookingCancelled(bookingId: string): Promise<void> {
+/**
+ * Rental-side cancellation whose refund waits for approval in Stripe: tell the
+ * rental and alert CarRentDesk now. The customer email follows once the refund is
+ * approved (notifyBookingCancelled with customerOnly).
+ */
+export async function notifyRefundAwaitingApproval(bookingId: string): Promise<void> {
+  try {
+    const loaded = await loadNotice(bookingId);
+    if (!loaded) return;
+    await sendBookingNotice({
+      to: [OWNER_EMAIL],
+      replyTo: loaded.notice.customerEmail,
+      ...refundPendingCopy(loaded.notice),
+    });
+    if (loaded.notice.supplierFailed) return;
+    const rentalTo = await rentalRecipients(loaded.companyId, loaded.companyEmail);
+    if (loaded.external && !rentalTo.includes(OWNER_EMAIL)) rentalTo.push(OWNER_EMAIL);
+    await sendBookingNotice({
+      to: rentalTo,
+      replyTo: loaded.notice.customerEmail,
+      ...rentalCancelledCopy(loaded.notice),
+    });
+  } catch (err) {
+    console.error("[booking notice] refund pending", err);
+  }
+}
+
+/**
+ * Email both sides once after a paid online booking is cancelled.
+ * customerOnly: the rental was already told (refund held for approval, now refunded).
+ */
+export async function notifyBookingCancelled(bookingId: string, options: { customerOnly?: boolean } = {}): Promise<void> {
   const db = createServiceRoleClient();
   try {
     const { data: claimed, error } = await db
@@ -212,13 +243,20 @@ export async function notifyBookingCancelled(bookingId: string): Promise<void> {
     if (!claimed?.length) return;
 
     const loaded = await loadNotice(bookingId);
-    const sent = loaded
-      ? await sendPair(
-          loaded,
-          customerCancelledCopy(loaded.notice),
-          loaded.notice.supplierFailed ? supplierFailedCopy(loaded.notice) : rentalCancelledCopy(loaded.notice),
-        )
-      : false;
+    let sent = false;
+    if (loaded && options.customerOnly) {
+      sent = !loaded.notice.customerEmail || await sendBookingNotice({
+        to: [loaded.notice.customerEmail],
+        replyTo: loaded.notice.supplierFailed ? OWNER_EMAIL : loaded.companyEmail,
+        ...customerCancelledCopy(loaded.notice),
+      });
+    } else if (loaded) {
+      sent = await sendPair(
+        loaded,
+        customerCancelledCopy(loaded.notice),
+        loaded.notice.supplierFailed ? supplierFailedCopy(loaded.notice) : rentalCancelledCopy(loaded.notice),
+      );
+    }
     if (!sent) {
       await db.from("bookings").update({ cancel_notice_sent_at: null }).eq("id", bookingId);
     }

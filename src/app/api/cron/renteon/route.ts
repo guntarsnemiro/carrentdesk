@@ -48,6 +48,7 @@ export async function GET(request: Request) {
         `and(status.eq.confirmed,external_status.in.(pending,placing),external_synced_at.lt.${stuckBefore})`,
         `and(status.eq.confirmed,external_status.eq.pending,external_synced_at.is.null,fee_paid_at.lt.${stuckBefore})`,
         `and(status.eq.confirmed,external_status.eq.confirmed,end_at.gt.${new Date().toISOString()})`,
+        `and(status.eq.confirmed,external_status.eq.cancelled)`,
         `and(status.eq.cancelled,external_status.in.(confirmed,cancel_failed))`,
       ].join(","),
     );
@@ -61,6 +62,13 @@ export async function GET(request: Request) {
       const provider = row.companies?.external_provider;
       if (row.status === "cancelled") {
         if (await cancelRenteonBooking(row.id, "Cancelled via CarRentDesk")) summary.cancelRetried += 1;
+        continue;
+      }
+
+      // Supplier cancelled earlier but our side did not finish (e.g. the run stopped mid-way).
+      if (row.external_status === "cancelled") {
+        await cancelOnlineBooking(row.id, "operator");
+        summary.supplierCancelled += 1;
         continue;
       }
 

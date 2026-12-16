@@ -341,6 +341,8 @@ function Preview({
                       {car.dailyPrice != null ? `${eur(car.dailyPrice)}/day` : "No price found"}
                       {" · "}
                       {car.deposit != null ? `deposit ${eur(car.deposit)}` : "no deposit found"}
+                      {" · "}
+                      {car.transmission === "automatic" ? "Automatic" : car.transmission === "manual" ? "Manual" : "gearbox not found"}
                     </p>
                     {car.photoUrls.length > 1 && (
                       <p className="text-xs text-neutral-400">{car.photoUrls.length} photos</p>
