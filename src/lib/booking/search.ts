@@ -43,6 +43,7 @@ type VehicleRow = {
   model: string;
   year: number;
   seats: number | null;
+  doors: number | null;
   fuel: string | null;
   transmission: string | null;
   category: string;
@@ -61,7 +62,7 @@ type VehicleRow = {
   external_category: string | null;
 };
 
-const VEHICLE_COLUMNS = "id, make, model, year, seats, fuel, transmission, category, photo_urls, daily_rate, rate_1_day, rate_2_3_day, rate_4_6_day, rate_weekly, rate_monthly, deposit_basic, deposit_partial, always_available, status, is_representative, external_category";
+const VEHICLE_COLUMNS = "id, make, model, year, seats, doors, fuel, transmission, category, photo_urls, daily_rate, rate_1_day, rate_2_3_day, rate_4_6_day, rate_weekly, rate_monthly, deposit_basic, deposit_partial, always_available, status, is_representative, external_category";
 const COMPANY_COLUMNS = "id, name, slug, city, external_source, external_provider";
 /** Externally connected cars are gated by the supplier switch, not `bookable`. */
 const BOOKABLE_OR_EXTERNAL = "bookable.eq.true,external_category.not.is.null";
@@ -99,6 +100,7 @@ function toPublicCar(
     model: v.model,
     year: v.year,
     seats: v.seats,
+    doors: v.doors,
     fuel: v.fuel,
     transmission: v.transmission,
     category: v.category,
@@ -135,6 +137,7 @@ function externalCar(
     dailyRate: total / days,
     depositBasic: row.DepositAmount ?? car.depositBasic,
     seats: v.seats ?? row.PassengerCapacity ?? null,
+    doors: v.doors ?? row.NumberOfDoors ?? null,
   };
 }
 

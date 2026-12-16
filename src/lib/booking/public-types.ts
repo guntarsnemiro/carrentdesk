@@ -8,6 +8,7 @@ export type PublicBookableCar = {
   /** Null for supplier "or similar" car types, where the exact year isn't known. */
   year: number | null;
   seats: number | null;
+  doors: number | null;
   fuel: string | null;
   transmission: string | null;
   category: string;

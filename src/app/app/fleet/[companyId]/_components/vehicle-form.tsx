@@ -21,6 +21,7 @@ interface Vehicle {
   category: VehicleCategory; status: VehicleStatus;
   fuel: VehicleFuel | null; seats: number | null;
   transmission?: string | null;
+  doors?: number | null;
   vin: string | null; registration_number: string | null;
   odometer_km: number | null;
   gov_inspection_date: string | null; gov_inspection_next: string | null;
@@ -82,6 +83,7 @@ export function VehicleForm({ companyId, vehicle, lastOdoReading }: Props) {
     fuel:     (vehicle?.fuel     ?? "") as VehicleFuel | "",
     seats:    vehicle?.seats != null ? String(vehicle.seats) : "",
     transmission: vehicle?.transmission ?? "",
+    doors:    vehicle?.doors != null ? String(vehicle.doors) : "",
     vin:                    vehicle?.vin ?? "",
     registration_number:    vehicle?.registration_number ?? "",
     odometer_km:            vehicle?.odometer_km != null ? String(vehicle.odometer_km) : "",
@@ -137,6 +139,7 @@ export function VehicleForm({ companyId, vehicle, lastOdoReading }: Props) {
       fuel:                   (form.fuel || null) as VehicleFuel | null,
       seats:                  form.seats ? parseInt(form.seats, 10) : null,
       transmission:           form.transmission || null,
+      doors:                  form.doors ? parseInt(form.doors, 10) : null,
       vin:                    form.vin.trim()                   || null,
       registration_number:    form.registration_number.trim()  || null,
       odometer_km:            form.odometer_km ? parseInt(form.odometer_km, 10) : null,
@@ -242,7 +245,7 @@ export function VehicleForm({ companyId, vehicle, lastOdoReading }: Props) {
             <Field label="Seats *"><input name="seats" type="number" required min={1} max={20} value={form.seats} onChange={set} placeholder="5" className={inp} /></Field>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div>
             <Field label="Gearbox *">
               <select name="transmission" required value={form.transmission} onChange={set} className={inp}>
@@ -251,6 +254,9 @@ export function VehicleForm({ companyId, vehicle, lastOdoReading }: Props) {
                 <option value="manual">Manual</option>
               </select>
             </Field>
+          </div>
+          <div>
+            <Field label="Doors"><input name="doors" type="number" min={2} max={6} value={form.doors} onChange={set} placeholder="4" className={inp} /></Field>
           </div>
           <div>
             <Field label="Category">

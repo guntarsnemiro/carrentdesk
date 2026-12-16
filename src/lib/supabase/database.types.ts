@@ -1755,6 +1755,7 @@ export type Database = {
           depreciation_rate: number | null
           disposal_price: number | null
           disposed_at: string | null
+          doors: number | null
           external_category: string | null
           fuel: Database["public"]["Enums"]["vehicle_fuel"] | null
           gov_inspection_date: string | null
@@ -1802,6 +1803,7 @@ export type Database = {
           depreciation_rate?: number | null
           disposal_price?: number | null
           disposed_at?: string | null
+          doors?: number | null
           external_category?: string | null
           fuel?: Database["public"]["Enums"]["vehicle_fuel"] | null
           gov_inspection_date?: string | null
@@ -1848,6 +1850,7 @@ export type Database = {
           depreciation_rate?: number | null
           disposal_price?: number | null
           disposed_at?: string | null
+          doors?: number | null
           external_category?: string | null
           fuel?: Database["public"]["Enums"]["vehicle_fuel"] | null
           gov_inspection_date?: string | null

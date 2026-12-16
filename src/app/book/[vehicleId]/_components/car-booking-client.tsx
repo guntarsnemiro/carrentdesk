@@ -52,6 +52,7 @@ export function CarBookingClient({
   const bits = [
     car.year ? String(car.year) : null,
     car.seats ? `${car.seats} seats` : null,
+    car.doors ? `${car.doors} doors` : null,
     transmissionLabel(car.transmission),
     fuelLabel(car.fuel),
     categoryLabel(car.category),

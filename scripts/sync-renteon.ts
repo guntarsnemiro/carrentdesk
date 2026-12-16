@@ -195,6 +195,7 @@ async function upsertCars(companyId: string, rows: RenteonAvailability[], bookab
       category,
       fuel: acrissFuel(row.CarCategory),
       seats: row.PassengerCapacity ?? null,
+      doors: row.NumberOfDoors ?? null,
       transmission: acrissAutomatic(row.CarCategory) ? "automatic" : "manual",
       bookable,
       status: "available",
